@@ -1,7 +1,7 @@
 {
   "name": "@nano-rs/dac-mcp-server",
   "version": "0.2.0",
-  "description": "MCP server for NanoSIEM detection-as-code",
+  "description": "MCP server for nano/spool detection-as-code (OCSF 1.10.0)",
   "type": "module",
   "main": "./dist/index.cjs",
   "bin": {

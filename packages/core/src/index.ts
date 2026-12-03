@@ -1,11 +1,11 @@
 /**
- * @nano-rs/dac-core - Core library for nano detection-as-code
+ * @nano-rs/dac-core - Core library for nano/spool detection-as-code (OCSF 1.10.0)
  *
  * This package provides:
- * - Type definitions for detection files and API payloads
+ * - Type definitions and OCSF 1.10.0 schema graph for detection files and API payloads
  * - YAML frontmatter parser for detection files
- * - Validation logic for detection schemas
- * - API client for NanoSIEM
+ * - Validation logic for detection schemas, OCSF 1.10.0 fields, and Tier-0/Tier-1 eligibility
+ * - API client for nano/spool
  */
 
 // Schema types

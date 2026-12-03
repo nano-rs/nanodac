@@ -2,7 +2,7 @@ import { INGESTION_TOOLS, handleIngestionTool } from './ingestion.js';
 import { MITRE_TOOLS, handleMitreTool } from './mitre.js';
 import { OBSERVABILITY_TOOLS, handleObservabilityTool } from './observability.js';
 /**
- * MCP Tools for NanoSIEM detection management
+ * MCP Tools for nano/spool detection management (OCSF 1.10.0)
  */
 
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
@@ -25,7 +25,7 @@ export const TOOLS = [
   ...OBSERVABILITY_TOOLS,
   {
     name: 'list_detections',
-    description: 'List all detection rules from NanoSIEM',
+    description: 'List all detection rules from nano/spool',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -129,13 +129,18 @@ export const TOOLS = [
           type: 'string',
           description: 'Lookback window for grouping (e.g., "15m", "1h"). Required for grouped mode.',
         },
+        dataset: {
+          type: 'string',
+          enum: ['logs', 'spans', 'metrics', 'risk'],
+          description: 'Dataset to test against (default: logs)',
+        },
       },
       required: ['query'],
     },
   },
   {
     name: 'search',
-    description: 'Execute a search query against NanoSIEM logs',
+    description: 'Execute a search query against nano/spool OCSF 1.10.0 logs (or spans/metrics/risk)',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -151,10 +156,15 @@ export const TOOLS = [
           type: 'string',
           description: 'End time (ISO 8601 or "now")',
         },
-        offset: { type: 'integer', minimum: 0, description: 'Result offset for nano v2 pagination; retain the first-page total_count' },
+        offset: { type: 'integer', minimum: 0, description: 'Result offset for pagination; retain the first-page total_count' },
         limit: {
           type: 'number',
           description: 'Maximum results to return (default: 100)',
+        },
+        dataset: {
+          type: 'string',
+          enum: ['logs', 'spans', 'metrics', 'risk'],
+          description: 'Dataset to query (default: logs)',
         },
       },
       required: ['query', 'start_time', 'end_time'],
@@ -401,7 +411,7 @@ export const TOOLS = [
   },
   {
     name: 'import_rule',
-    description: 'Import a rule from an external repository into NanoSIEM. Can be linked (auto-update) or forked (independent copy).',
+    description: 'Import a rule from an external repository into nano/spool. Can be linked (auto-update) or forked (independent copy).',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -483,7 +493,7 @@ export const TOOLS = [
   },
   {
     name: 'validate_query',
-    description: 'Validate a detection query using NanoSIEM server-side validation. Returns effective mode, warnings, and field references.',
+    description: 'Validate a detection query using nano/spool server-side validation (OCSF 1.10.0 field checks, Tier-0 real-time vs Tier-1 scheduled eligibility, warnings, and field references).',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -495,6 +505,11 @@ export const TOOLS = [
           type: 'string',
           enum: ['real-time', 'scheduled'],
           description: 'Desired detection mode (optional)',
+        },
+        dataset: {
+          type: 'string',
+          enum: ['logs', 'spans', 'metrics', 'risk'],
+          description: 'Dataset the query targets (default: logs)',
         },
       },
       required: ['query'],
@@ -794,10 +809,28 @@ export async function handleToolCall(
           };
         }
 
-        const validation = validateDetection(parseResult.detection!);
-        const outputWarnings = checkAlertOutputQuality(parseResult.detection!.query);
+        const detection = parseResult.detection!;
+        const validation = validateDetection(detection);
+        const outputWarnings = checkAlertOutputQuality(detection.query);
 
-        const server = validation.valid ? await client.validateQuery(parseResult.detection!.query, parseResult.detection!.metadata.detection_mode) : undefined;
+        const tactics = Array.isArray(detection.metadata.mitre_tactics)
+          ? detection.metadata.mitre_tactics
+          : detection.metadata.mitre_tactics
+            ? [detection.metadata.mitre_tactics]
+            : undefined;
+        const techniques = Array.isArray(detection.metadata.mitre_techniques)
+          ? detection.metadata.mitre_techniques
+          : detection.metadata.mitre_techniques
+            ? [detection.metadata.mitre_techniques]
+            : undefined;
+
+        const server = validation.valid
+          ? await client.validateQuery(detection.query, detection.metadata.detection_mode, {
+              dataset: detection.metadata.dataset,
+              mitreTactics: tactics,
+              mitreTechniques: techniques,
+            })
+          : undefined;
         const result = {
           ...validation,
           valid: validation.valid && server?.success === true && server.data?.valid === true,
@@ -814,7 +847,11 @@ export async function handleToolCall(
         const result = await client.testQuery(
           args.query as string,
           (args.days as number) ?? 7,
-          { lookbackMinutes: args.lookback ? parseLookbackToMinutes(args.lookback as string) : undefined, scheduleCron: args.schedule_cron as string | undefined }
+          {
+            lookbackMinutes: args.lookback ? parseLookbackToMinutes(args.lookback as string) : undefined,
+            scheduleCron: args.schedule_cron as string | undefined,
+            dataset: args.dataset as string | undefined,
+          }
         );
 
         if (!result.success) {
@@ -869,7 +906,11 @@ export async function handleToolCall(
         const result = await client.search(
           args.query as string,
           { start: startTime, end: endTime },
-          { limit: (args.limit as number) ?? 100, offset: args.offset as number | undefined }
+          {
+            limit: (args.limit as number) ?? 100,
+            offset: args.offset as number | undefined,
+            dataset: args.dataset as string | undefined,
+          }
         );
 
         if (!result.success) {
@@ -899,24 +940,28 @@ export async function handleToolCall(
       case 'get_schema': {
         const catalog = await client.getSchema();
         if (!catalog.success) return { content: [{ type: 'text', text: `Error: ${catalog.error?.message}` }], isError: true };
-        const schema = `# NanoSIEM Detection File Format
+        const schema = `# nano/spool Detection File Format (OCSF 1.10.0, v2.5.0-rc.1+)
 
-A detection file uses YAML frontmatter followed by a query.
+A detection file uses YAML frontmatter followed by an nPL query over OCSF 1.10.0 events (normalized by nano/etch and stored in nano/spool).
 
 ## Required Fields
 - title: Snake_case identifier (e.g., suspicious_powershell_execution)
 - description: What the detection identifies
 - severity: critical | high | medium | low | informational
-- query: NanoSIEM piped query syntax
+- mode: staging | live | alerting | paused (default: staging)
+- detection_mode: real-time | scheduled (default: scheduled)
+- query: nano/spool nPL piped query syntax
 
 ## Optional Fields
+- dataset: logs | spans | metrics | risk (default: logs; spans/metrics/risk are scheduled-only)
 - source_slug: Ingestion source binding for live/alerting rules spanning multiple sources
 - author: Detection author name
-- mode: staging | live | alerting (default: staging)
-- detection_mode: scheduled | real-time (default: scheduled)
-- schedule: Cron expression (e.g., "*/5 * * * *")
+- schedule: Cron expression for scheduled rules (e.g., "*/5 * * * *")
 - lookback: Time window (e.g., "15m", "1h", "24h")
-- alert_mode: grouped | per_event (default: grouped) — per_event creates one alert per matched event (for vendor pass-through)
+- alert_mode: grouped | per_event (default: grouped) — per_event creates one alert per matched event
+- alert_cooldown_minutes: Per-(rule, entity) alert cooldown in minutes (0-10080)
+- risk_score: Base risk score (0-100)
+- risk_entity_field: Canonical OCSF field for risk entity extraction (e.g., "src_endpoint.ip", "device.hostname")
 - folder: Organizational folder (e.g., "identity", "endpoint", "network", "cloud", "stash")
 - mitre_tactics: MITRE ATT&CK tactic ID (e.g., "TA0011")
 - mitre_techniques: MITRE ATT&CK technique ID (e.g., "T1071")
@@ -925,21 +970,33 @@ A detection file uses YAML frontmatter followed by a query.
 - ai_triage_hints: Object with ignore_when, suspicious_when, context
 - case_visibility: public | group | private (default: public)
 - auto_tuning: Object with enabled, min_confidence, critical
+- playbook: Shorthand ("none", "adaptive", or "pb_<typeid>")
 
-## Query Syntax
-metadata.log_source=<log_source>
-  | where <condition>
-  | stats count() by <field>
-  | where count > <threshold>
+## Execution Tiers on nano/spool (Zero Materialized Views)
+- **Tier-0 Real-Time (\`detection_mode: real-time\`)**: Stateless single-event filters and stateless transforms (\`| where\`, \`| eval\`, \`| risk\`, \`| rename\`, \`| table\`, \`| fields\`). Evaluated in-flight at ingest (< 50 ms), 100% immune to late-arriving logs. \`class_uid=2004\` (detection_finding) is excluded from Tier-0 to prevent feedback loops.
+- **Tier-1 Scheduled (\`detection_mode: scheduled\`)**: Stateful / cross-event queries (\`| stats\`, \`| timechart\`, \`| eventstats\`, \`| prevalence\`, \`| join\`, \`| dedup\`, \`| top\`, \`| rare\`, \`| sort\`, \`| head\`) and non-logs datasets (\`dataset: risk\`, \`spans\`, \`metrics\`). Evaluated on cron schedule with 72h late-arrival back-checks.
+
+## Query Syntax (OCSF 1.10.0)
+Start queries with canonical OCSF 1.10.0 filters (\`class_uid=\`, \`category_uid=\`, \`activity_id=\`, \`severity_id=\`, \`metadata.log_source=\`, or nested OCSF paths like \`src_endpoint.ip\`, \`actor.user.name\`, \`process.cmd_line\`, \`http_request.url.hostname\`):
+class_uid=3002
+  | where status_id=2
+  | stats count() as failed_attempts by src_endpoint.ip, user.name
+  | where failed_attempts > 10
+
+## Common OCSF 1.10.0 Classes
+- 1001: file_activity | 1007: process_activity | 2004: detection_finding
+- 3002: authentication | 3003: authorize_session | 4001: network_activity
+- 4002: http_activity | 4003: dns_activity | 4015: dns_zone_transfer_activity (new in 1.10.0)
 
 ## Available Commands
 - where: Filter events (e.g., where status_id=2)
+- eval: Compute derived fields (e.g., eval suspicious=lower(process.cmd_line) CONTAINS "-enc")
 - stats: Aggregate (e.g., stats count() by src_endpoint.ip)
 - timechart: Time-based aggregation
-- table: Select specific fields
+- table / fields: Select specific fields
 - sort: Order results
-- head/tail: Limit results
-- prevalence: Enrich with prevalence data
+- head / tail: Limit results
+- prevalence: Enrich with native Gear-1 prevalence data
 - lookup: Join with lookup tables
 - risk: Add risk scoring (e.g., | risk score=50 entity=src_endpoint.ip factor="description")
 
@@ -961,6 +1018,7 @@ mitre_techniques: T1110
 tags:
   - authentication
   - brute_force
+  - ocsf
 ai_triage_hints:
   ignore_when:
     - "Source IP is from known scanner (e.g., security tools)"
@@ -972,12 +1030,16 @@ ai_triage_hints:
 ---
 class_uid=3002
 | where status_id=2
-| stats count() as failed_attempts by src_endpoint.ip, user.name
+| stats count() as failed_attempts,
+        values(user.name) as targeted_users,
+        min(time) as first_seen,
+        max(time) as last_seen
+  by src_endpoint.ip
 | where failed_attempts > 10
 | risk score=50 entity=src_endpoint.ip factor="Failed login attempts"
 | where failed_attempts > 50
 | risk score=80 factor="High volume brute force"
-| table src_endpoint.ip, user.name, failed_attempts, risk_score, risk_factors
+| table src_endpoint.ip, targeted_users, failed_attempts, first_seen, last_seen, risk_score, risk_factors
 \`\`\``;
 
         return {
@@ -1663,11 +1725,14 @@ class_uid=3002
             isError: true,
           };
         }
+        const windowInfo = result.data?.window_end
+          ? ` (window: ${result.data.window_start} to ${result.data.window_end})`
+          : '';
         return {
           content: [
             {
               type: 'text',
-              text: `Queued rule ${args.id} for tenant execution`,
+              text: `Triggered rule ${args.id} on nano/spool${windowInfo}`,
             },
           ],
         };
@@ -1676,7 +1741,8 @@ class_uid=3002
       case 'validate_query': {
         const result = await client.validateQuery(
           args.query as string,
-          args.detection_mode as string | undefined
+          args.detection_mode as string | undefined,
+          { dataset: args.dataset as string | undefined }
         );
         if (!result.success) {
           return {

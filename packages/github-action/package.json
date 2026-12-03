@@ -1,7 +1,7 @@
 {
   "name": "@nano-rs/dac-github-action",
   "version": "0.2.0",
-  "description": "GitHub Action for NanoSIEM detection-as-code",
+  "description": "GitHub Action for nano/spool detection-as-code (OCSF 1.10.0)",
   "type": "module",
   "main": "./dist/index.js",
   "files": ["dist", "action.yml"],

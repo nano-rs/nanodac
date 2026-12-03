@@ -157,7 +157,7 @@ export async function requireConfig(cwd?: string): Promise<NanodacConfig> {
  * Get API key from environment (loaded from .env file or environment)
  */
 export function getApiKey(): string {
-  const key = process.env.NANOSIEM_API_KEY;
+  const key = process.env.NANOSIEM_API_KEY || process.env.NANO_API_KEY;
   if (!key) {
     throw new Error(
       'NANOSIEM_API_KEY is required.\n' +
@@ -173,13 +173,13 @@ export function getApiKey(): string {
  * Default config template for init command
  */
 export const DEFAULT_CONFIG = `# Nanodac Configuration
-# Detection-as-Code for NanoSIEM
+# Detection-as-Code for nano/spool (OCSF 1.10.0)
 
-# NanoSIEM API URL
-apiUrl: https://your-nanosiem-instance.com:3001
+# nano/spool API URL
+apiUrl: https://your-nano-spool-instance.com:3000
 
-# Search service URL (optional, defaults to apiUrl on port 3002)
-# searchUrl: https://your-nanosiem-instance.com:3002
+# Search service URL (optional, defaults to apiUrl or port 3002 in local dev)
+# searchUrl: https://your-nano-spool-instance.com:3002
 
 # Path to detections directory (relative to this file)
 detectionsDir: ./detections

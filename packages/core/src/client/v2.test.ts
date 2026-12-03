@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseDetectionFile } from '../parser/index.js';
 import { validateDetection } from '../validator/index.js';
-import { NanosiemClient } from './index.js';
+import {
+  NanosiemClient,
+  detectionRuleToDetection,
+  detectionToApiPayload,
+  diffDetectionRule,
+} from './index.js';
 import fixture from '../fixtures/v2.json';
 import { bucketEventsByLookback, getDominantEntity, getFieldValue } from '../grouping/index.js';
+import type { DetectionRule } from '../schema/types.js';
 
 const client = () => new NanosiemClient({ apiUrl: 'https://api.invalid/', searchUrl: 'https://search.invalid/', apiKey: 'fixture-key' });
 afterEach(() => vi.unstubAllGlobals());
@@ -54,5 +60,117 @@ class_uid=3002 | stats count() by src_endpoint.ip`, 'test.yaml');
     expect(getFieldValue({ file: { hashes: [{ value: 'abc' }, { value: 'def' }] } }, 'file.hashes.value')).toEqual(['abc', 'def']);
     expect(getDominantEntity([{ 'src_endpoint.ip': '192.0.2.2' }])?.value).toBe('192.0.2.2');
     expect(getDominantEntity([{ file: { hashes: [{ value: 'abc' }, { value: 'def' }] } }])).toEqual({ field: 'file.hashes.value', value: 'abc', others_count: 1 });
+    expect(bucketEventsByLookback([{ event_time_ms: 1792231200000, src_endpoint: { ip: '198.51.100.1' } }], 15)).toHaveLength(1);
+  });
+
+  it('forwards dataset and MITRE options to nano/spool /api/rules/validate and resets circuit breakers', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            valid: true,
+            effective_mode: 'real-time',
+            creates_materialized_view: false,
+            mode_reason: 'Tier-0 real-time',
+            realtime_eligible: true,
+            prevalence_pushdown_safe: true,
+            referenced_fields: ['class_uid', 'process.name'],
+          })
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            rule_id: 'rule_123',
+            cleared_in_process: true,
+            previous_state: 'soft_paused',
+            postgres_reset: true,
+          })
+        )
+      );
+    vi.stubGlobal('fetch', fetcher);
+
+    const val = await client().validateQuery('class_uid=1007 | where process.name="cmd.exe"', 'real-time', {
+      dataset: 'logs',
+      mitreTactics: ['TA0002'],
+      mitreTechniques: ['T1059'],
+    });
+    expect(val.success).toBe(true);
+    expect(val.data?.realtime_eligible).toBe(true);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({
+      query: 'class_uid=1007 | where process.name="cmd.exe"',
+      detection_mode: 'real-time',
+      dataset: 'logs',
+      mitre_tactics: ['TA0002'],
+      mitre_techniques: ['T1059'],
+    });
+
+    const reset = await client().resetCircuitBreaker('rule_123');
+    expect(reset.success).toBe(true);
+    expect(fetcher.mock.calls[1][0]).toBe('https://api.invalid/api/detections/rule_123/circuit-breaker/reset');
+    expect(reset.data?.previous_state).toBe('soft_paused');
+  });
+
+  it('normalizes nano/spool null defaults when diffing local vs remote rules', () => {
+    const remote: DetectionRule = {
+      id: 'rule_abc',
+      name: 'ocsf_powershell',
+      description: 'Detects encoded PowerShell',
+      query: 'class_uid=1007 | where process.cmd_line CONTAINS "-enc"',
+      severity: 'high',
+      mode: 'staging',
+      detection_mode: 'real-time',
+      schedule_cron: null as unknown as string,
+      lookback_minutes: 15,
+      dataset: null,
+      alert_cooldown_minutes: null,
+      risk_score: null,
+      risk_entity_field: null,
+      mitre_tactics: ['TA0002'],
+      mitre_techniques: ['T1059.001'],
+      tags: ['endpoint'],
+      reference_url: null as unknown as string,
+      author: 'nano-dev',
+      realtime_enabled: false,
+      ai_triage_hints: { ignore_when: [], suspicious_when: [], context: null as unknown as string },
+      alert_mode: 'grouped',
+      folder: null as unknown as string,
+      case_visibility: 'public',
+      auto_tuning_enabled: true,
+      auto_tuning_min_confidence: 0.8,
+      auto_tuning_critical: false,
+      playbook_selector_mode: 'none',
+      playbook_id: null,
+      source_path: null as unknown as string,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+      match_count: 0,
+    };
+
+    const parsed = parseDetectionFile(`---
+title: ocsf_powershell
+description: Detects encoded PowerShell
+severity: high
+mode: staging
+detection_mode: real-time
+mitre_tactics: TA0002
+mitre_techniques: T1059.001
+tags:
+  - endpoint
+---
+class_uid=1007 | where process.cmd_line CONTAINS "-enc"`, 'detections/ocsf_powershell.yaml');
+
+    expect(diffDetectionRule(detectionToApiPayload(parsed.detection!), remote)).toEqual([]);
+
+    // Round-trip conversion also produces zero diffs
+    const roundTripped = detectionRuleToDetection(remote, 'detections/ocsf_powershell.yaml');
+    expect(diffDetectionRule(detectionToApiPayload(roundTripped), remote)).toEqual([]);
+
+    // Real changes are reported cleanly
+    const modifiedPayload = { ...detectionToApiPayload(parsed.detection!), dataset: 'risk' as const, alert_cooldown_minutes: 30 };
+    expect(diffDetectionRule(modifiedPayload, remote)).toEqual([
+      'dataset: logs -> risk',
+      'alert_cooldown_minutes: 0 -> 30',
+    ]);
   });
 });

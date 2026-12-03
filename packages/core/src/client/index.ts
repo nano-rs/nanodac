@@ -1,12 +1,15 @@
 /**
- * NanoSIEM API client
+ * nano/spool API client
  *
- * Handles communication with the NanoSIEM detection and search APIs
+ * Handles communication with the nano/spool detection, schema, and search APIs
  */
 
 import type {
+  AiTriageHints,
+  CircuitBreakerResetResponse,
   Detection,
   DetectionApiPayload,
+  DetectionDataset,
   DetectionFrontmatter,
   DetectionRule,
   DetectionResponse,
@@ -23,9 +26,9 @@ import { parseLookbackToMinutes } from '../validator/index.js';
 
 /** Client configuration */
 export interface NanosiemClientConfig {
-  /** NanoSIEM API base URL (e.g., "https://nanosiem.example.com:3001") */
+  /** nano/spool API base URL (e.g., "https://nano.example.com:3000") */
   apiUrl: string;
-  /** Search service URL (e.g., "https://nanosiem.example.com:3002") */
+  /** Search service URL (optional; defaults to apiUrl, e.g., "https://nano.example.com:3002") */
   searchUrl?: string;
   /** API key for authentication */
   apiKey: string;
@@ -48,7 +51,7 @@ export interface ApiResponse<T> {
 }
 
 /**
- * NanoSIEM API client
+ * nano/spool API client
  */
 export class NanosiemClient {
   private apiUrl: string;
@@ -211,13 +214,24 @@ export class NanosiemClient {
   async testQuery(
     query: string,
     days?: number,
-    options?: { timeRange?: { start: string; end: string }; scheduleCron?: string; lookbackMinutes?: number }
+    options?: {
+      timeRange?: { start: string; end: string };
+      scheduleCron?: string;
+      lookbackMinutes?: number;
+      dataset?: DetectionDataset | string;
+    }
   ): Promise<ApiResponse<HistoricalAnalysisResult>> {
     return this.request<HistoricalAnalysisResult>(
       'POST',
       '/api/rules/test',
-      { query, days: days ?? 7, time_range: options?.timeRange,
-        schedule_cron: options?.scheduleCron, lookback_minutes: options?.lookbackMinutes, dataset: 'logs' }
+      {
+        query,
+        days: days ?? 7,
+        time_range: options?.timeRange,
+        schedule_cron: options?.scheduleCron,
+        lookback_minutes: options?.lookbackMinutes,
+        dataset: options?.dataset ?? 'logs',
+      }
     );
   }
 
@@ -229,7 +243,12 @@ export class NanosiemClient {
   async search(
     query: string,
     timeRange: { start: string; end: string },
-    options?: { limit?: number; offset?: number; includeSQL?: boolean }
+    options?: {
+      limit?: number;
+      offset?: number;
+      includeSQL?: boolean;
+      dataset?: DetectionDataset | string;
+    }
   ): Promise<ApiResponse<SearchResult>> {
     return this.request<SearchResult>(
       'POST',
@@ -242,18 +261,18 @@ export class NanosiemClient {
         include_sql: options?.includeSQL,
         skip_histogram: true,
         skip_field_stats: true,
-        dataset: 'logs',
+        dataset: options?.dataset ?? 'logs',
       },
       true // Use search URL
     );
   }
 
-  /** Read the v2 tenant's active field catalog, bypassing intermediary caches. */
+  /** Read the nano/spool tenant's active OCSF field catalog, bypassing intermediary caches. */
   async getSchema(): Promise<ApiResponse<import('../schema/types.js').SchemaFieldsResponse>> {
     const result = await this.request<import('../schema/types.js').SchemaFieldsResponse>(
       'GET', `/api/schema/fields?_=${Date.now()}`);
     if (result.success && result.data?.schema !== 'ocsf') {
-      return { success: false, error: { code: 'UNSUPPORTED_SCHEMA', message: 'An OCSF nano v2 deployment is required' } };
+      return { success: false, error: { code: 'UNSUPPORTED_SCHEMA', message: 'An OCSF nano/spool deployment is required' } };
     }
     return result;
   }
@@ -293,7 +312,7 @@ export class NanosiemClient {
         success: false,
         error: {
           code: 'INVALID_RESPONSE',
-          message: `NanoSIEM returned no rule state before ${action}`,
+          message: `nano/spool returned no rule state before ${action}`,
         },
       };
     }
@@ -330,18 +349,40 @@ export class NanosiemClient {
     );
   }
 
+  /**
+   * Reset a soft-paused detection rule's circuit breaker (nano/spool)
+   */
+  async resetCircuitBreaker(
+    id: string
+  ): Promise<ApiResponse<CircuitBreakerResetResponse>> {
+    return this.request<CircuitBreakerResetResponse>(
+      'POST',
+      `/api/detections/${id}/circuit-breaker/reset`
+    );
+  }
+
   // ==================== Query Tools ====================
 
   /**
-   * Validate a query using server-side validation
+   * Validate a query using nano/spool server-side validation
    */
   async validateQuery(
     query: string,
-    detectionMode?: string
+    detectionMode?: string,
+    options?: {
+      dataset?: DetectionDataset | string;
+      mitreTactics?: string[];
+      mitreTechniques?: string[];
+      ruleId?: string;
+    }
   ): Promise<ApiResponse<ValidateDetectionResponse>> {
     return this.request<ValidateDetectionResponse>('POST', '/api/rules/validate', {
       query,
       detection_mode: detectionMode,
+      ...(options?.dataset ? { dataset: options.dataset } : {}),
+      ...(options?.mitreTactics ? { mitre_tactics: options.mitreTactics } : {}),
+      ...(options?.mitreTechniques ? { mitre_techniques: options.mitreTechniques } : {}),
+      ...(options?.ruleId ? { rule_id: options.ruleId } : {}),
     });
   }
 
@@ -456,6 +497,14 @@ export function detectionToApiPayload(
       ? [metadata.mitre_techniques]
       : [];
 
+  const riskScore =
+    typeof metadata.risk_score === 'number' ? metadata.risk_score : undefined;
+  const riskEntityField =
+    metadata.risk_entity_field ??
+    (metadata.risk_entity && metadata.risk_entity !== 'auto-detect'
+      ? metadata.risk_entity
+      : undefined);
+
   return {
     name: metadata.title,
     source_slug: metadata.source_slug,
@@ -466,6 +515,10 @@ export function detectionToApiPayload(
     detection_mode: metadata.detection_mode,
     schedule_cron: metadata.schedule,
     lookback_minutes: lookbackMinutes,
+    dataset: metadata.dataset,
+    alert_cooldown_minutes: metadata.alert_cooldown_minutes,
+    risk_score: riskScore,
+    risk_entity_field: riskEntityField,
     mitre_tactics: mitreTactics,
     mitre_techniques: mitreTechniques,
     tags: metadata.tags ?? [],
@@ -520,7 +573,7 @@ function decodePlaybook(metadata: DetectionFrontmatter): {
 }
 
 /**
- * Convert an API DetectionRule back to Detection format (for diffing)
+ * Convert an API DetectionRule back to Detection format (for diffing/validation)
  */
 export function detectionRuleToDetection(
   rule: DetectionRule,
@@ -538,25 +591,44 @@ export function detectionRuleToDetection(
     }
   }
 
-  const metadata = {
+  const hints = normalizeTriageHints(rule.ai_triage_hints);
+  const hasHints =
+    hints.ignore_when.length > 0 ||
+    hints.suspicious_when.length > 0 ||
+    Boolean(hints.context);
+
+  const metadata: DetectionFrontmatter = {
     title: rule.name,
-    description: rule.description,
-    author: rule.author,
+    source_slug: rule.source_slug ?? undefined,
+    description: rule.description ?? undefined,
+    author: rule.author ?? undefined,
     severity: rule.severity,
     mode: rule.mode,
     detection_mode: rule.detection_mode,
-    schedule: rule.schedule_cron,
+    schedule: rule.schedule_cron ?? undefined,
     lookback,
+    dataset: (rule.dataset ?? undefined) as DetectionDataset | undefined,
+    alert_cooldown_minutes: rule.alert_cooldown_minutes ?? undefined,
+    risk_score: rule.risk_score ?? undefined,
+    risk_entity_field: rule.risk_entity_field ?? undefined,
     mitre_tactics: rule.mitre_tactics,
     mitre_techniques: rule.mitre_techniques,
     tags: rule.tags,
-    reference_url: rule.reference_url,
+    reference_url: rule.reference_url ?? undefined,
     realtime_enabled: rule.realtime_enabled,
-    ai_triage_hints: rule.ai_triage_hints,
+    ai_triage_hints: hasHints
+      ? {
+          ignore_when: hints.ignore_when,
+          suspicious_when: hints.suspicious_when,
+          ...(hints.context ? { context: hints.context } : {}),
+        }
+      : undefined,
     alert_mode: rule.alert_mode,
-    folder: rule.folder,
+    folder: rule.folder ?? undefined,
     case_visibility: rule.case_visibility,
     case_groups: rule.case_group_ids as string[] | undefined,
+    playbook_selector_mode: rule.playbook_selector_mode,
+    playbook_id: rule.playbook_id ?? undefined,
     // Reconstruct nested auto_tuning from flat API fields
     auto_tuning:
       rule.auto_tuning_enabled !== undefined ||
@@ -576,4 +648,209 @@ export function detectionRuleToDetection(
     query: rule.query,
     raw: '', // Not available from API
   };
+}
+
+function normalizeTriageHints(hints?: AiTriageHints | null): {
+  ignore_when: string[];
+  suspicious_when: string[];
+  context: string | null;
+} {
+  return {
+    ignore_when: hints?.ignore_when ?? [],
+    suspicious_when: hints?.suspicious_when ?? [],
+    context: hints?.context ?? null,
+  };
+}
+
+/**
+ * Compare a local DetectionApiPayload against a remote nano/spool DetectionRule,
+ * normalizing null vs undefined and server-applied defaults so unmodified rules
+ * never churn on diff or sync.
+ */
+export function diffDetectionRule(
+  localPayload: DetectionApiPayload,
+  remote: DetectionRule
+): string[] {
+  const changes: string[] = [];
+
+  // NAN-1764: backfill/refresh DaC provenance when both sides support it.
+  if (
+    remote.source_path !== undefined &&
+    localPayload.source_path !== undefined &&
+    (remote.source_path ?? '') !== localPayload.source_path
+  ) {
+    changes.push(
+      `source_path: ${remote.source_path || 'none'} -> ${localPayload.source_path}`
+    );
+  }
+
+  if (localPayload.query !== remote.query) {
+    changes.push('query changed');
+  }
+  if (localPayload.severity !== remote.severity) {
+    changes.push(`severity: ${remote.severity} -> ${localPayload.severity}`);
+  }
+  if (localPayload.mode !== remote.mode) {
+    changes.push(`mode: ${remote.mode} -> ${localPayload.mode}`);
+  }
+  if (localPayload.detection_mode !== remote.detection_mode) {
+    changes.push(
+      `detection_mode: ${remote.detection_mode} -> ${localPayload.detection_mode}`
+    );
+  }
+  if ((localPayload.description ?? '') !== (remote.description ?? '')) {
+    changes.push('description changed');
+  }
+  if ((localPayload.schedule_cron ?? '') !== (remote.schedule_cron ?? '')) {
+    changes.push(
+      `schedule: ${remote.schedule_cron || 'none'} -> ${localPayload.schedule_cron || 'none'}`
+    );
+  }
+  if (
+    localPayload.lookback_minutes !== undefined &&
+    localPayload.lookback_minutes !== (remote.lookback_minutes ?? undefined)
+  ) {
+    changes.push(
+      `lookback_minutes: ${remote.lookback_minutes ?? 'default'} -> ${localPayload.lookback_minutes}`
+    );
+  }
+  if ((localPayload.dataset ?? 'logs') !== (remote.dataset ?? 'logs')) {
+    changes.push(
+      `dataset: ${remote.dataset ?? 'logs'} -> ${localPayload.dataset ?? 'logs'}`
+    );
+  }
+  if (
+    (localPayload.alert_cooldown_minutes ?? 0) !==
+    (remote.alert_cooldown_minutes ?? 0)
+  ) {
+    changes.push(
+      `alert_cooldown_minutes: ${remote.alert_cooldown_minutes ?? 0} -> ${localPayload.alert_cooldown_minutes ?? 0}`
+    );
+  }
+  if (
+    localPayload.risk_score !== undefined &&
+    localPayload.risk_score !== (remote.risk_score ?? undefined)
+  ) {
+    changes.push(
+      `risk_score: ${remote.risk_score ?? 'auto'} -> ${localPayload.risk_score}`
+    );
+  }
+  if (
+    localPayload.risk_entity_field !== undefined &&
+    localPayload.risk_entity_field !== (remote.risk_entity_field ?? undefined)
+  ) {
+    changes.push(
+      `risk_entity_field: ${remote.risk_entity_field ?? 'auto'} -> ${localPayload.risk_entity_field}`
+    );
+  }
+
+  // Compare arrays (normalize null/undefined to [])
+  if (
+    JSON.stringify(localPayload.mitre_tactics ?? []) !==
+    JSON.stringify(remote.mitre_tactics ?? [])
+  ) {
+    changes.push('mitre_tactics changed');
+  }
+  if (
+    JSON.stringify(localPayload.mitre_techniques ?? []) !==
+    JSON.stringify(remote.mitre_techniques ?? [])
+  ) {
+    changes.push('mitre_techniques changed');
+  }
+  if (
+    JSON.stringify(localPayload.tags ?? []) !== JSON.stringify(remote.tags ?? [])
+  ) {
+    changes.push('tags changed');
+  }
+
+  // Compare AI triage hints (normalize empty/null server structure)
+  if (
+    JSON.stringify(normalizeTriageHints(localPayload.ai_triage_hints)) !==
+    JSON.stringify(normalizeTriageHints(remote.ai_triage_hints))
+  ) {
+    changes.push('ai_triage_hints changed');
+  }
+
+  // Compare additional fields (normalizing defaults)
+  if ((localPayload.alert_mode ?? 'grouped') !== (remote.alert_mode ?? 'grouped')) {
+    changes.push(
+      `alert_mode: ${remote.alert_mode ?? 'grouped'} -> ${localPayload.alert_mode ?? 'grouped'}`
+    );
+  }
+  if ((localPayload.reference_url ?? '') !== (remote.reference_url ?? '')) {
+    changes.push('reference_url changed');
+  }
+  if (
+    localPayload.author !== undefined &&
+    localPayload.author !== (remote.author ?? undefined)
+  ) {
+    changes.push(
+      `author: ${remote.author || 'none'} -> ${localPayload.author || 'none'}`
+    );
+  }
+  if (
+    localPayload.realtime_enabled !== undefined &&
+    localPayload.realtime_enabled !== Boolean(remote.realtime_enabled)
+  ) {
+    changes.push(
+      `realtime_enabled: ${Boolean(remote.realtime_enabled)} -> ${localPayload.realtime_enabled}`
+    );
+  }
+  if (
+    (localPayload.case_visibility ?? 'public') !==
+    (remote.case_visibility ?? 'public')
+  ) {
+    changes.push(
+      `case_visibility: ${remote.case_visibility ?? 'public'} -> ${localPayload.case_visibility ?? 'public'}`
+    );
+  }
+  if ((localPayload.folder ?? '') !== (remote.folder ?? '')) {
+    changes.push(
+      `folder: ${remote.folder || 'none'} -> ${localPayload.folder || 'none'}`
+    );
+  }
+  if (
+    localPayload.case_group_ids !== undefined &&
+    JSON.stringify(localPayload.case_group_ids ?? []) !==
+      JSON.stringify(remote.case_group_ids ?? [])
+  ) {
+    changes.push('case_group_ids changed');
+  }
+  if (
+    localPayload.auto_tuning_enabled !== undefined &&
+    localPayload.auto_tuning_enabled !== remote.auto_tuning_enabled
+  ) {
+    changes.push(
+      `auto_tuning_enabled: ${remote.auto_tuning_enabled} -> ${localPayload.auto_tuning_enabled}`
+    );
+  }
+  if (
+    localPayload.auto_tuning_min_confidence !== undefined &&
+    localPayload.auto_tuning_min_confidence !== remote.auto_tuning_min_confidence
+  ) {
+    changes.push('auto_tuning_min_confidence changed');
+  }
+  if (
+    localPayload.auto_tuning_critical !== undefined &&
+    localPayload.auto_tuning_critical !== remote.auto_tuning_critical
+  ) {
+    changes.push(
+      `auto_tuning_critical: ${remote.auto_tuning_critical} -> ${localPayload.auto_tuning_critical}`
+    );
+  }
+
+  // Playbook auto-attach fields
+  if (
+    (localPayload.playbook_selector_mode ?? 'none') !==
+    (remote.playbook_selector_mode ?? 'none')
+  ) {
+    changes.push(
+      `playbook_selector_mode: ${remote.playbook_selector_mode ?? 'none'} -> ${localPayload.playbook_selector_mode ?? 'none'}`
+    );
+  }
+  if ((localPayload.playbook_id ?? null) !== (remote.playbook_id ?? null)) {
+    changes.push('playbook_id changed');
+  }
+
+  return changes;
 }

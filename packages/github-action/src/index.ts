@@ -1,7 +1,7 @@
 /**
  * NanoDac GitHub Action
  *
- * Validates and deploys detection rules to NanoSIEM
+ * Validates and deploys OCSF 1.10.0 detection rules to nano/spool
  */
 
 import * as core from '@actions/core';
@@ -13,6 +13,7 @@ import {
   validateDetection,
   NanosiemClient,
   detectionToApiPayload,
+  diffDetectionRule,
   type Detection,
   type DetectionRule,
 } from '@nano-rs/dac-core';
@@ -306,26 +307,7 @@ function needsUpdate(
   local: ReturnType<typeof detectionToApiPayload>,
   remote: DetectionRule
 ): boolean {
-  if (local.query !== remote.query) return true;
-  if (local.severity !== remote.severity) return true;
-  if (local.mode !== remote.mode) return true;
-  if (local.detection_mode !== remote.detection_mode) return true;
-  if (local.description !== remote.description) return true;
-  if (local.schedule_cron !== remote.schedule_cron) return true;
-  if (
-    JSON.stringify(local.ai_triage_hints) !==
-    JSON.stringify(remote.ai_triage_hints)
-  )
-    return true;
-  // NAN-1764: backfill/refresh DaC provenance. Only when the server echoes
-  // source_path (null for nano-native rules); an older nano omits it, so keying
-  // off `undefined` avoids churning every rule against a server that can't store it.
-  if (
-    remote.source_path !== undefined &&
-    (remote.source_path ?? '') !== (local.source_path ?? '')
-  )
-    return true;
-  return false;
+  return diffDetectionRule(local, remote).length > 0;
 }
 
 run();

@@ -1,5 +1,5 @@
 /**
- * nanodac - Detection-as-Code CLI for NanoSIEM
+ * nanodac - Detection-as-Code CLI for nano/spool (OCSF 1.10.0)
  */
 
 import { Command } from 'commander';
@@ -23,8 +23,8 @@ const program = new Command();
 
 program
   .name('nanodac')
-  .description('Detection-as-Code CLI for NanoSIEM')
-  .version('0.1.0');
+  .description('Detection-as-Code CLI for nano/spool (OCSF 1.10.0)')
+  .version('0.2.0');
 
 program
   .command('init')
@@ -34,9 +34,10 @@ program
 
 program
   .command('validate')
-  .description('Validate detection files')
+  .description('Validate detection files against OCSF 1.10.0 and nano/spool rules')
   .argument('[files...]', 'Files to validate (default: all in detections/)')
   .option('--strict', 'Treat warnings as errors')
+  .option('--online', 'Also run server-side query validation against nano/spool')
   .action(validateCommand);
 
 program
@@ -53,7 +54,7 @@ program
 
 program
   .command('sync')
-  .description('Sync local detections to NanoSIEM')
+  .description('Sync local detections to nano/spool')
   .option('--dry-run', 'Show changes without applying')
   .option('--force', 'Skip confirmation prompts')
   .option('--env <environment>', 'Environment to use')

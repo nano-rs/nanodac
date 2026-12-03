@@ -12,6 +12,7 @@ import {
   validateDetection,
   NanosiemClient,
   detectionToApiPayload,
+  diffDetectionRule,
   type Detection,
   type DetectionRule,
 } from '@nano-rs/dac-core';
@@ -144,108 +145,5 @@ export async function diffCommand(options: DiffOptions): Promise<void> {
 }
 
 function getChanges(local: Detection, remote: DetectionRule): string[] {
-  const changes: string[] = [];
-  const localPayload = detectionToApiPayload(local);
-
-  if (localPayload.query !== remote.query) {
-    changes.push('query changed');
-  }
-  if (localPayload.severity !== remote.severity) {
-    changes.push(`severity: ${remote.severity} -> ${localPayload.severity}`);
-  }
-  if (localPayload.mode !== remote.mode) {
-    changes.push(`mode: ${remote.mode} -> ${localPayload.mode}`);
-  }
-  if (localPayload.detection_mode !== remote.detection_mode) {
-    changes.push(
-      `detection_mode: ${remote.detection_mode} -> ${localPayload.detection_mode}`
-    );
-  }
-  if (localPayload.description !== remote.description) {
-    changes.push('description changed');
-  }
-  if (localPayload.schedule_cron !== remote.schedule_cron) {
-    changes.push(
-      `schedule: ${remote.schedule_cron || 'none'} -> ${localPayload.schedule_cron || 'none'}`
-    );
-  }
-
-  // Compare arrays
-  if (
-    JSON.stringify(localPayload.mitre_tactics) !==
-    JSON.stringify(remote.mitre_tactics)
-  ) {
-    changes.push('mitre_tactics changed');
-  }
-  if (
-    JSON.stringify(localPayload.mitre_techniques) !==
-    JSON.stringify(remote.mitre_techniques)
-  ) {
-    changes.push('mitre_techniques changed');
-  }
-  if (JSON.stringify(localPayload.tags) !== JSON.stringify(remote.tags)) {
-    changes.push('tags changed');
-  }
-
-  // Compare AI triage hints
-  if (
-    JSON.stringify(localPayload.ai_triage_hints) !==
-    JSON.stringify(remote.ai_triage_hints)
-  ) {
-    changes.push('ai_triage_hints changed');
-  }
-
-  // Compare additional fields
-  if (localPayload.alert_mode !== remote.alert_mode) {
-    changes.push(
-      `alert_mode: ${remote.alert_mode || 'grouped'} -> ${localPayload.alert_mode || 'grouped'}`
-    );
-  }
-  if (localPayload.reference_url !== remote.reference_url) {
-    changes.push('reference_url changed');
-  }
-  if (localPayload.author !== remote.author) {
-    changes.push(
-      `author: ${remote.author || 'none'} -> ${localPayload.author || 'none'}`
-    );
-  }
-  if (localPayload.realtime_enabled !== remote.realtime_enabled) {
-    changes.push(
-      `realtime_enabled: ${remote.realtime_enabled} -> ${localPayload.realtime_enabled}`
-    );
-  }
-  if (localPayload.case_visibility !== remote.case_visibility) {
-    changes.push(
-      `case_visibility: ${remote.case_visibility || 'public'} -> ${localPayload.case_visibility || 'public'}`
-    );
-  }
-  if (localPayload.folder !== remote.folder) {
-    changes.push(
-      `folder: ${remote.folder || 'none'} -> ${localPayload.folder || 'none'}`
-    );
-  }
-  if (
-    JSON.stringify(localPayload.case_group_ids) !==
-    JSON.stringify(remote.case_group_ids)
-  ) {
-    changes.push('case_group_ids changed');
-  }
-  if (localPayload.auto_tuning_enabled !== remote.auto_tuning_enabled) {
-    changes.push(
-      `auto_tuning_enabled: ${remote.auto_tuning_enabled} -> ${localPayload.auto_tuning_enabled}`
-    );
-  }
-  if (
-    localPayload.auto_tuning_min_confidence !==
-    remote.auto_tuning_min_confidence
-  ) {
-    changes.push('auto_tuning_min_confidence changed');
-  }
-  if (localPayload.auto_tuning_critical !== remote.auto_tuning_critical) {
-    changes.push(
-      `auto_tuning_critical: ${remote.auto_tuning_critical} -> ${localPayload.auto_tuning_critical}`
-    );
-  }
-
-  return changes;
+  return diffDetectionRule(detectionToApiPayload(local), remote);
 }

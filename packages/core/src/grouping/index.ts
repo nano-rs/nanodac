@@ -106,8 +106,12 @@ export function bucketEventsByLookback(
   const bucketMap = new Map<number, Record<string, unknown>[]>();
 
   for (const event of events) {
-    const ts = getFieldValue(event, 'time');
-    if (!ts) continue;
+    const ts =
+      getFieldValue(event, 'time') ??
+      getFieldValue(event, 'event_time_ms') ??
+      getFieldValue(event, 'timestamp') ??
+      getFieldValue(event, '_match_event_time');
+    if (ts === undefined || ts === null || ts === '') continue;
 
     const epochMs = new Date(typeof ts === 'number' ? ts : String(ts)).getTime();
     if (isNaN(epochMs)) continue;

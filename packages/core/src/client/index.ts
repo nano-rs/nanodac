@@ -662,10 +662,16 @@ function normalizeTriageHints(hints?: AiTriageHints | null): {
   };
 }
 
+const DEFAULT_LOOKBACK_MINUTES = 15;
+const DEFAULT_AUTO_TUNING_ENABLED = true;
+const DEFAULT_AUTO_TUNING_MIN_CONFIDENCE = 0.8;
+const DEFAULT_AUTO_TUNING_CRITICAL = false;
+
 /**
  * Compare a local DetectionApiPayload against a remote nano/spool DetectionRule,
  * normalizing null vs undefined and server-applied defaults so unmodified rules
- * never churn on diff or sync.
+ * never churn on diff or sync while still detecting when an optional field with
+ * a non-default remote value is removed locally.
  */
 export function diffDetectionRule(
   localPayload: DetectionApiPayload,
@@ -706,12 +712,11 @@ export function diffDetectionRule(
       `schedule: ${remote.schedule_cron || 'none'} -> ${localPayload.schedule_cron || 'none'}`
     );
   }
-  if (
-    localPayload.lookback_minutes !== undefined &&
-    localPayload.lookback_minutes !== (remote.lookback_minutes ?? undefined)
-  ) {
+  const localLookback = localPayload.lookback_minutes ?? DEFAULT_LOOKBACK_MINUTES;
+  const remoteLookback = remote.lookback_minutes ?? DEFAULT_LOOKBACK_MINUTES;
+  if (localLookback !== remoteLookback) {
     changes.push(
-      `lookback_minutes: ${remote.lookback_minutes ?? 'default'} -> ${localPayload.lookback_minutes}`
+      `lookback_minutes: ${remote.lookback_minutes ?? 'default'} -> ${localPayload.lookback_minutes ?? 'default'}`
     );
   }
   if ((localPayload.dataset ?? 'logs') !== (remote.dataset ?? 'logs')) {
@@ -727,20 +732,18 @@ export function diffDetectionRule(
       `alert_cooldown_minutes: ${remote.alert_cooldown_minutes ?? 0} -> ${localPayload.alert_cooldown_minutes ?? 0}`
     );
   }
-  if (
-    localPayload.risk_score !== undefined &&
-    localPayload.risk_score !== (remote.risk_score ?? undefined)
-  ) {
+  const localRiskScore = localPayload.risk_score ?? null;
+  const remoteRiskScore = remote.risk_score ?? null;
+  if (localRiskScore !== remoteRiskScore) {
     changes.push(
-      `risk_score: ${remote.risk_score ?? 'auto'} -> ${localPayload.risk_score}`
+      `risk_score: ${remoteRiskScore ?? 'auto'} -> ${localRiskScore ?? 'auto'}`
     );
   }
-  if (
-    localPayload.risk_entity_field !== undefined &&
-    localPayload.risk_entity_field !== (remote.risk_entity_field ?? undefined)
-  ) {
+  const localRiskEntity = localPayload.risk_entity_field || null;
+  const remoteRiskEntity = remote.risk_entity_field || null;
+  if (localRiskEntity !== remoteRiskEntity) {
     changes.push(
-      `risk_entity_field: ${remote.risk_entity_field ?? 'auto'} -> ${localPayload.risk_entity_field}`
+      `risk_entity_field: ${remoteRiskEntity ?? 'auto'} -> ${localRiskEntity ?? 'auto'}`
     );
   }
 
@@ -780,10 +783,7 @@ export function diffDetectionRule(
   if ((localPayload.reference_url ?? '') !== (remote.reference_url ?? '')) {
     changes.push('reference_url changed');
   }
-  if (
-    localPayload.author !== undefined &&
-    localPayload.author !== (remote.author ?? undefined)
-  ) {
+  if ((localPayload.author ?? '') !== (remote.author ?? '')) {
     changes.push(
       `author: ${remote.author || 'none'} -> ${localPayload.author || 'none'}`
     );
@@ -810,32 +810,36 @@ export function diffDetectionRule(
     );
   }
   if (
-    localPayload.case_group_ids !== undefined &&
     JSON.stringify(localPayload.case_group_ids ?? []) !==
-      JSON.stringify(remote.case_group_ids ?? [])
+    JSON.stringify(remote.case_group_ids ?? [])
   ) {
     changes.push('case_group_ids changed');
   }
-  if (
-    localPayload.auto_tuning_enabled !== undefined &&
-    localPayload.auto_tuning_enabled !== remote.auto_tuning_enabled
-  ) {
+  const localAutoTuningEnabled =
+    localPayload.auto_tuning_enabled ?? DEFAULT_AUTO_TUNING_ENABLED;
+  const remoteAutoTuningEnabled =
+    remote.auto_tuning_enabled ?? DEFAULT_AUTO_TUNING_ENABLED;
+  if (localAutoTuningEnabled !== remoteAutoTuningEnabled) {
     changes.push(
-      `auto_tuning_enabled: ${remote.auto_tuning_enabled} -> ${localPayload.auto_tuning_enabled}`
+      `auto_tuning_enabled: ${remoteAutoTuningEnabled} -> ${localAutoTuningEnabled}`
     );
   }
-  if (
-    localPayload.auto_tuning_min_confidence !== undefined &&
-    localPayload.auto_tuning_min_confidence !== remote.auto_tuning_min_confidence
-  ) {
-    changes.push('auto_tuning_min_confidence changed');
-  }
-  if (
-    localPayload.auto_tuning_critical !== undefined &&
-    localPayload.auto_tuning_critical !== remote.auto_tuning_critical
-  ) {
+  const localAutoTuningMinConfidence =
+    localPayload.auto_tuning_min_confidence ?? DEFAULT_AUTO_TUNING_MIN_CONFIDENCE;
+  const remoteAutoTuningMinConfidence =
+    remote.auto_tuning_min_confidence ?? DEFAULT_AUTO_TUNING_MIN_CONFIDENCE;
+  if (localAutoTuningMinConfidence !== remoteAutoTuningMinConfidence) {
     changes.push(
-      `auto_tuning_critical: ${remote.auto_tuning_critical} -> ${localPayload.auto_tuning_critical}`
+      `auto_tuning_min_confidence: ${remoteAutoTuningMinConfidence} -> ${localAutoTuningMinConfidence}`
+    );
+  }
+  const localAutoTuningCritical =
+    localPayload.auto_tuning_critical ?? DEFAULT_AUTO_TUNING_CRITICAL;
+  const remoteAutoTuningCritical =
+    remote.auto_tuning_critical ?? DEFAULT_AUTO_TUNING_CRITICAL;
+  if (localAutoTuningCritical !== remoteAutoTuningCritical) {
+    changes.push(
+      `auto_tuning_critical: ${remoteAutoTuningCritical} -> ${localAutoTuningCritical}`
     );
   }
 

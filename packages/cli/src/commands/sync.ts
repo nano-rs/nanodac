@@ -5,7 +5,6 @@
  */
 
 import { readFile } from 'fs/promises';
-import { relative, sep } from 'path';
 import fg from 'fast-glob';
 import chalk from 'chalk';
 import {
@@ -17,7 +16,12 @@ import {
   type Detection,
   type DetectionRule,
 } from '@nano-rs/dac-core';
-import { requireConfig, getApiKey, type NanodacConfig } from '../config.js';
+import {
+  requireConfig,
+  getApiKey,
+  sourceProvenance,
+  type NanodacConfig,
+} from '../config.js';
 
 interface SyncOptions {
   dryRun?: boolean;
@@ -189,24 +193,6 @@ function calculateSyncPlan(
   }
 
   return plan;
-}
-
-/**
- * Detection-as-Code provenance for a local file (NAN-1764): the repo-root-relative
- * `source_path` nano needs to target the real file, plus the optional repo URL.
- *
- * `detection.filePath` is absolute (config's `detectionsDir` is resolved to an
- * absolute path), so we re-anchor it to the config directory — the DaC repo root
- * by convention — and normalize to forward slashes for GitHub.
- */
-function sourceProvenance(
-  config: NanodacConfig,
-  detection: Detection
-): { sourcePath: string; sourceRepoUrl?: string } {
-  const base = config.baseDir ?? process.cwd();
-  const rel = relative(base, detection.filePath);
-  const sourcePath = sep === '\\' ? rel.split(sep).join('/') : rel;
-  return { sourcePath, sourceRepoUrl: config.repoUrl };
 }
 
 function needsUpdate(

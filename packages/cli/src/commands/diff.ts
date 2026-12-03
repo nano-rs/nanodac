@@ -16,7 +16,12 @@ import {
   type Detection,
   type DetectionRule,
 } from '@nano-rs/dac-core';
-import { requireConfig, getApiKey } from '../config.js';
+import {
+  requireConfig,
+  getApiKey,
+  sourceProvenance,
+  type NanodacConfig,
+} from '../config.js';
 
 interface DiffOptions {
   verbose?: boolean;
@@ -110,7 +115,7 @@ export async function diffCommand(options: DiffOptions): Promise<void> {
   for (const [name, local] of localDetections) {
     const remote = remoteDetections.get(name);
     if (remote) {
-      const changes = getChanges(local, remote);
+      const changes = getChanges(local, remote, config);
       if (changes.length > 0) {
         modified.push({ name, changes });
       }
@@ -144,6 +149,13 @@ export async function diffCommand(options: DiffOptions): Promise<void> {
   }
 }
 
-function getChanges(local: Detection, remote: DetectionRule): string[] {
-  return diffDetectionRule(detectionToApiPayload(local), remote);
+export function getChanges(
+  local: Detection,
+  remote: DetectionRule,
+  config: NanodacConfig
+): string[] {
+  return diffDetectionRule(
+    detectionToApiPayload(local, sourceProvenance(config, local)),
+    remote
+  );
 }

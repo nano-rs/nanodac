@@ -15,6 +15,7 @@ import {
   isKnownOcsfClassUid,
   lookupOcsfField,
   OCSF_SCHEMA_VERSION,
+  scanRegexLiteralEnd,
   stripQueryComments,
   type TierClassification,
 } from '../schema/ocsf.js';
@@ -679,7 +680,10 @@ function validateRequires(
   }
 }
 
-/** Check quote balance while honoring backslash escapes inside quoted literals. */
+/**
+ * Check quote balance while honoring backslash escapes inside quoted literals
+ * and skipping `/.../` regex literals in lockstep with the query lexer helpers.
+ */
 function findUnclosedQuote(query: string): "'" | '"' | null {
   let activeQuote: "'" | '"' | null = null;
   let escaped = false;
@@ -696,6 +700,11 @@ function findUnclosedQuote(query: string): "'" | '"' | null {
       }
     } else if (ch === '"' || ch === "'") {
       activeQuote = ch;
+    } else if (ch === '/') {
+      const regexEnd = scanRegexLiteralEnd(query, i);
+      if (regexEnd !== -1) {
+        i = regexEnd;
+      }
     }
   }
 

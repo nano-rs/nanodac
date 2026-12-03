@@ -130,12 +130,13 @@ class_uid=3002 | stats count() by src_endpoint.ip`, 'test.yaml');
       mitre_techniques: ['T1059.001'],
       tags: ['endpoint'],
       reference_url: null as unknown as string,
-      author: 'nano-dev',
+      author: null as unknown as string,
       realtime_enabled: false,
       ai_triage_hints: { ignore_when: [], suspicious_when: [], context: null as unknown as string },
       alert_mode: 'grouped',
       folder: null as unknown as string,
       case_visibility: 'public',
+      case_group_ids: [],
       auto_tuning_enabled: true,
       auto_tuning_min_confidence: 0.8,
       auto_tuning_critical: false,
@@ -171,6 +172,72 @@ class_uid=1007 | where process.cmd_line CONTAINS "-enc"`, 'detections/ocsf_power
     expect(diffDetectionRule(modifiedPayload, remote)).toEqual([
       'dataset: logs -> risk',
       'alert_cooldown_minutes: 0 -> 30',
+    ]);
+  });
+
+  it('detects when optional fields with non-default remote values are removed locally', () => {
+    const remoteWithOptionalFields: DetectionRule = {
+      id: 'rule_opt',
+      name: 'ocsf_optional_removal',
+      description: 'Test removal of optional fields',
+      query: 'class_uid=1007 | where process.name="cmd.exe"',
+      severity: 'high',
+      mode: 'staging',
+      detection_mode: 'scheduled',
+      schedule_cron: '*/5 * * * *',
+      lookback_minutes: 60,
+      dataset: 'logs',
+      alert_cooldown_minutes: 0,
+      risk_score: 85,
+      risk_entity_field: 'device.hostname',
+      mitre_tactics: ['TA0002'],
+      mitre_techniques: ['T1059'],
+      tags: [],
+      reference_url: null as unknown as string,
+      author: 'alice@example.com',
+      realtime_enabled: false,
+      ai_triage_hints: { ignore_when: [], suspicious_when: [], context: null as unknown as string },
+      alert_mode: 'grouped',
+      folder: null as unknown as string,
+      case_visibility: 'public',
+      case_group_ids: ['soc-tier2'],
+      auto_tuning_enabled: false,
+      auto_tuning_min_confidence: 0.95,
+      auto_tuning_critical: true,
+      playbook_selector_mode: 'none',
+      playbook_id: null,
+      source_path: null as unknown as string,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+      match_count: 0,
+    };
+
+    const strippedLocal = parseDetectionFile(`---
+title: ocsf_optional_removal
+description: Test removal of optional fields
+severity: high
+mode: staging
+detection_mode: scheduled
+schedule: "*/5 * * * *"
+mitre_tactics: TA0002
+mitre_techniques: T1059
+---
+class_uid=1007 | where process.name="cmd.exe"`, 'detections/ocsf_optional_removal.yaml');
+
+    const changes = diffDetectionRule(
+      detectionToApiPayload(strippedLocal.detection!),
+      remoteWithOptionalFields
+    );
+
+    expect(changes).toEqual([
+      'lookback_minutes: 60 -> default',
+      'risk_score: 85 -> auto',
+      'risk_entity_field: device.hostname -> auto',
+      'author: alice@example.com -> none',
+      'case_group_ids changed',
+      'auto_tuning_enabled: false -> true',
+      'auto_tuning_min_confidence: 0.95 -> 0.8',
+      'auto_tuning_critical: true -> false',
     ]);
   });
 });

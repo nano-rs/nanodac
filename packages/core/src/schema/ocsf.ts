@@ -47,6 +47,72 @@ export const NANO_SPOOL_ENVELOPE_FIELDS: ReadonlySet<string> = new Set([
   'id',
   'time',
   'time_dt',
+  'raw_event_json',
+]);
+
+/**
+ * nano/spool derived & alias columns promoted alongside OCSF 1.10.0 attributes
+ * (mirrors `OCSF_DERIVED_COLUMNS` in `nanosiem-core/src/schema/ocsf.rs` and
+ * nano/spool hash/enrichment shorthands).
+ */
+export const NANO_SPOOL_DERIVED_FIELDS: ReadonlySet<string> = new Set([
+  'activity',
+  'trace_id',
+  'span_id',
+  'file.hashes.sha256',
+  'file.hashes.sha1',
+  'file.hashes.md5',
+  'file.hashes.sha512',
+  'process.file.hashes.sha256',
+  'process.file.hashes.sha1',
+  'process.file.hashes.md5',
+  'process.file.hashes.sha512',
+  'actor.process.file.hashes.sha256',
+  'actor.process.file.hashes.sha1',
+  'actor.process.file.hashes.md5',
+  'actor.process.file.hashes.sha512',
+  'enrichments.ioc_src_ip_threat_type',
+  'enrichments.ioc_src_ip_malware',
+  'enrichments.ioc_src_ip_confidence',
+  'enrichments.ioc_dest_ip_threat_type',
+  'enrichments.ioc_dest_ip_malware',
+  'enrichments.ioc_dest_ip_confidence',
+  'enrichments.ioc_domain_threat_type',
+  'enrichments.ioc_domain_malware',
+  'enrichments.ioc_domain_confidence',
+  'enrichments.ioc_hash_threat_type',
+  'enrichments.ioc_hash_malware',
+  'enrichments.ioc_hash_confidence',
+  'enrichments.ioc_url_threat_type',
+  'enrichments.ioc_url_malware',
+  'enrichments.ioc_url_confidence',
+  'enrichments.ioc_confidence',
+  'enrichments.ioc_tags',
+  'enrichments.ioc_source',
+  'enrichments.ioc_matched',
+  'enrichments.ioc_type',
+  'enrichments.ioc_value',
+  'enrichments.ioc_feed',
+  'enrichments.ioc_threat_type',
+  'enrichments.custom_ioc_src_ip_threat_type',
+  'enrichments.custom_ioc_src_ip_malware',
+  'enrichments.custom_ioc_src_ip_confidence',
+  'enrichments.custom_ioc_dest_ip_threat_type',
+  'enrichments.custom_ioc_dest_ip_malware',
+  'enrichments.custom_ioc_dest_ip_confidence',
+  'enrichments.custom_ioc_domain_threat_type',
+  'enrichments.custom_ioc_domain_malware',
+  'enrichments.custom_ioc_domain_confidence',
+  'enrichments.custom_ioc_hash_threat_type',
+  'enrichments.custom_ioc_hash_malware',
+  'enrichments.custom_ioc_hash_confidence',
+  'enrichments.custom_ioc_url_threat_type',
+  'enrichments.custom_ioc_url_malware',
+  'enrichments.custom_ioc_url_confidence',
+  'enrichments.custom_src_ip_tags',
+  'enrichments.custom_dest_ip_tags',
+  'enrichments.custom_matched',
+  'enrichments.custom_list',
 ]);
 
 /** Risk-Based Alerting (RBA) outputs stored in nano/spool spill. */
@@ -380,9 +446,10 @@ export function lookupOcsfField(fieldPath: string): OcsfFieldLookupResult {
     };
   }
 
-  // Envelope, RBA, finding spill, vendor risk aliases, and enrichment/prevalence fields.
+  // Envelope, derived/alias, RBA, finding spill, vendor risk aliases, and enrichment/prevalence fields.
   if (
     NANO_SPOOL_ENVELOPE_FIELDS.has(lower) ||
+    NANO_SPOOL_DERIVED_FIELDS.has(lower) ||
     RBA_SPILL_FIELDS.has(lower) ||
     FINDING_SPILL_FIELDS.has(lower) ||
     VENDOR_RISK_ALIASES.has(lower) ||
@@ -453,9 +520,101 @@ export function getOcsfCategoryName(categoryUid: number): string | undefined {
 
 // ==================== Query Parsing & Tier Classification ====================
 
+const REGEX_PRECEDING_KEYWORDS: ReadonlySet<string> = new Set([
+  'MATCHES',
+  'LIKE',
+  'NOT',
+  'AND',
+  'OR',
+  'WHERE',
+  'SEARCH',
+]);
+
 /**
- * Strip `//` line comments and `/* ... *\/` block comments outside quoted strings,
- * matching nano/spool's `strip_comments`.
+ * Check whether `query[slashIndex]` (`'/'`) sits in a regex-taking position
+ * (following `=`, `=~`, `!=`, `!~`, `~`, `(`, `,`, `!`, start of input, or
+ * keyword operators such as `MATCHES`).
+ */
+function isRegexStartPosition(query: string, slashIndex: number): boolean {
+  let j = slashIndex - 1;
+  while (j >= 0 && /\s/.test(query[j])) {
+    j--;
+  }
+  if (j < 0) return true;
+
+  const prev = query[j];
+  if (prev === '=' || prev === '~' || prev === '(' || prev === ',' || prev === '!') {
+    return true;
+  }
+
+  if (/[A-Za-z0-9_]/.test(prev)) {
+    let wStart = j;
+    while (wStart > 0 && /[A-Za-z0-9_]/.test(query[wStart - 1])) {
+      wStart--;
+    }
+    if (wStart > 0 && query[wStart - 1] === '.') {
+      return false;
+    }
+    const word = query.slice(wStart, j + 1).toUpperCase();
+    return REGEX_PRECEDING_KEYWORDS.has(word);
+  }
+
+  return false;
+}
+
+/**
+ * If `query[start]` starts a closed `/.../` regex literal in a regex-taking
+ * position, return the index of its closing `/`; otherwise return `-1`.
+ *
+ * Honors `\` escapes (including `\/`, `\\`, `\]`) and `[...]` character classes
+ * (where `/` does not terminate the literal). Rejects `//` and `/*` comment
+ * openers as well as unclosed literals reaching a newline or EOF.
+ */
+export function scanRegexLiteralEnd(query: string, start: number): number {
+  if (query[start] !== '/') return -1;
+  if (start + 1 >= query.length) return -1;
+  const next = query[start + 1];
+  if (next === '/' || next === '*' || next === '\n' || next === '\r') {
+    return -1;
+  }
+  if (!isRegexStartPosition(query, start)) {
+    return -1;
+  }
+
+  let inCharClass = false;
+  for (let i = start + 1; i < query.length; i++) {
+    const ch = query[i];
+    if (ch === '\n' || ch === '\r') {
+      return -1;
+    }
+    if (ch === '\\') {
+      if (i + 1 >= query.length || query[i + 1] === '\n' || query[i + 1] === '\r') {
+        return -1;
+      }
+      i++;
+      continue;
+    }
+    if (inCharClass) {
+      if (ch === ']') {
+        inCharClass = false;
+      }
+      continue;
+    }
+    if (ch === '[') {
+      inCharClass = true;
+      continue;
+    }
+    if (ch === '/') {
+      return i;
+    }
+  }
+
+  return -1;
+}
+
+/**
+ * Strip `//` line comments and `/* ... *\/` block comments outside quoted strings
+ * and `/.../` regex literals, matching nano/spool's `strip_comments`.
  */
 export function stripQueryComments(query: string): string {
   let out = '';
@@ -487,20 +646,30 @@ export function stripQueryComments(query: string): string {
       continue;
     }
 
-    if (ch === '/' && next === '/') {
-      i += 2;
-      while (i < query.length && query[i] !== '\n') i++;
-      continue;
-    }
-
-    if (ch === '/' && next === '*') {
-      i += 2;
-      while (i < query.length && !(query[i] === '*' && query[i + 1] === '/')) {
-        if (query[i] === '\n') out += '\n';
-        i++;
+    if (ch === '/') {
+      const atBoundary = i === 0 || /\s/.test(query[i - 1]);
+      if (atBoundary && next === '/') {
+        i += 2;
+        while (i < query.length && query[i] !== '\n') i++;
+        continue;
       }
-      if (i < query.length) i += 2;
-      continue;
+
+      if (atBoundary && next === '*') {
+        i += 2;
+        while (i < query.length && !(query[i] === '*' && query[i + 1] === '/')) {
+          if (query[i] === '\n') out += '\n';
+          i++;
+        }
+        if (i < query.length) i += 2;
+        continue;
+      }
+
+      const regexEnd = scanRegexLiteralEnd(query, i);
+      if (regexEnd !== -1) {
+        out += query.slice(i, regexEnd + 1);
+        i = regexEnd + 1;
+        continue;
+      }
     }
 
     out += ch;
@@ -511,15 +680,17 @@ export function stripQueryComments(query: string): string {
 }
 
 /**
- * Replace quoted string literal contents with spaces so regex extraction
- * never misinterprets text inside strings as field comparisons or pipe stages.
+ * Replace quoted string literal and `/.../` regex literal contents with spaces
+ * so downstream extraction never misinterprets text inside literals as field
+ * comparisons, quotes, or pipe stages.
  */
 export function maskStringLiterals(query: string): string {
   let out = '';
   let quote: '"' | "'" | null = null;
   let escaped = false;
+  let i = 0;
 
-  for (let i = 0; i < query.length; i++) {
+  while (i < query.length) {
     const ch = query[i];
     if (quote) {
       if (escaped) {
@@ -534,36 +705,89 @@ export function maskStringLiterals(query: string): string {
       } else {
         out += ' ';
       }
-    } else {
-      if (ch === '"' || ch === "'") {
-        quote = ch;
-      }
-      out += ch;
+      i++;
+      continue;
     }
+
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+
+    if (ch === '/') {
+      const regexEnd = scanRegexLiteralEnd(query, i);
+      if (regexEnd !== -1) {
+        out += '/' + ' '.repeat(regexEnd - i - 1) + '/';
+        i = regexEnd + 1;
+        continue;
+      }
+    }
+
+    out += ch;
+    i++;
   }
 
   return out;
 }
 
 /**
- * Split a masked query into top-level pipe stages (ignoring `||` or pipes inside quotes).
+ * Split a query into top-level pipe stages (ignoring `||`, pipes inside quotes,
+ * and pipes inside `/.../` regex literals).
  */
 function splitPipeStages(maskedQuery: string): string[] {
   const stages: string[] = [];
   let current = '';
-  for (let i = 0; i < maskedQuery.length; i++) {
+  let quote: '"' | "'" | null = null;
+  let i = 0;
+
+  while (i < maskedQuery.length) {
     const ch = maskedQuery[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\' && i + 1 < maskedQuery.length) {
+        current += maskedQuery[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      i++;
+      continue;
+    }
+
+    if (ch === '/') {
+      const regexEnd = scanRegexLiteralEnd(maskedQuery, i);
+      if (regexEnd !== -1) {
+        current += maskedQuery.slice(i, regexEnd + 1);
+        i = regexEnd + 1;
+        continue;
+      }
+    }
+
     if (ch === '|') {
       if (maskedQuery[i + 1] === '|') {
         current += '||';
-        i++;
+        i += 2;
         continue;
       }
       stages.push(current.trim());
       current = '';
-    } else {
-      current += ch;
+      i++;
+      continue;
     }
+
+    current += ch;
+    i++;
   }
   if (current.trim().length > 0 || stages.length === 0) {
     stages.push(current.trim());
@@ -646,6 +870,60 @@ export function extractInlineDataset(query: string): DetectionDataset | string |
 }
 
 /**
+ * Collect derived/aliased field names introduced by a single pipe stage
+ * (`eval`, `stats ... as`, `rename ... as`, `timechart ... as`, `eventstats ... as`,
+ * `risk`, `prevalence`).
+ */
+function collectStageDerivedFields(stage: string, target: Set<string>): void {
+  if (!stage) return;
+
+  // | eval foo = ... , bar = ...
+  if (/^eval\b/i.test(stage)) {
+    const assignRe = /(?:^eval\s+|,\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*=(?!=)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = assignRe.exec(stage)) !== null) {
+      target.add(m[1].toLowerCase());
+    }
+  }
+
+  // | stats / eventstats / streamstats / timechart / chart / top / rare
+  if (/^(?:stats|eventstats|streamstats|timechart|chart|top|rare)\b/i.test(stage)) {
+    const asRe = /\bas\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = asRe.exec(stage)) !== null) {
+      target.add(m[1].toLowerCase());
+    }
+    // Bare `count` or `count()` without alias produces `count`
+    if (/\bcount(?:\s*\(\s*\))?(?:\s*,|\s+by\b|\s*$)/i.test(stage)) {
+      target.add('count');
+    }
+    if (/^(?:top|rare)\b/i.test(stage)) {
+      target.add('count');
+      target.add('percent');
+    }
+  }
+
+  // | rename old AS new
+  if (/^rename\b/i.test(stage)) {
+    const renameRe = /\bas\s+([a-zA-Z_][a-zA-Z0-9_.]*)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = renameRe.exec(stage)) !== null) {
+      target.add(m[1].toLowerCase());
+    }
+  }
+
+  // | risk introduces risk_score, risk_factors, risk_entity, risk_level
+  if (/^risk\b/i.test(stage)) {
+    for (const f of RBA_SPILL_FIELDS) target.add(f);
+  }
+
+  // | prevalence introduces prevalence enrichment fields
+  if (/^prevalence\b/i.test(stage)) {
+    for (const f of PREVALENCE_FIELDS) target.add(f);
+  }
+}
+
+/**
  * Collect derived/aliased field names introduced by pipe stages (`eval`, `stats ... as`,
  * `rename ... as`, `timechart ... as`, `eventstats ... as`, `risk`, `prevalence`).
  */
@@ -656,53 +934,7 @@ export function extractDerivedFields(query: string): Set<string> {
   const derived = new Set<string>();
 
   for (let i = 1; i < stages.length; i++) {
-    const stage = stages[i];
-    if (!stage) continue;
-
-    // | eval foo = ... , bar = ...
-    if (/^eval\b/i.test(stage)) {
-      const assignRe = /(?:^eval\s+|,\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*=(?!=)/gi;
-      let m: RegExpExecArray | null;
-      while ((m = assignRe.exec(stage)) !== null) {
-        derived.add(m[1].toLowerCase());
-      }
-    }
-
-    // | stats / eventstats / streamstats / timechart / chart / top / rare
-    if (/^(?:stats|eventstats|streamstats|timechart|chart|top|rare)\b/i.test(stage)) {
-      const asRe = /\bas\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
-      let m: RegExpExecArray | null;
-      while ((m = asRe.exec(stage)) !== null) {
-        derived.add(m[1].toLowerCase());
-      }
-      // Bare `count` or `count()` without alias produces `count`
-      if (/\bcount(?:\s*\(\s*\))?(?:\s*,|\s+by\b|\s*$)/i.test(stage)) {
-        derived.add('count');
-      }
-      if (/^(?:top|rare)\b/i.test(stage)) {
-        derived.add('count');
-        derived.add('percent');
-      }
-    }
-
-    // | rename old AS new
-    if (/^rename\b/i.test(stage)) {
-      const renameRe = /\bas\s+([a-zA-Z_][a-zA-Z0-9_.]*)/gi;
-      let m: RegExpExecArray | null;
-      while ((m = renameRe.exec(stage)) !== null) {
-        derived.add(m[1].toLowerCase());
-      }
-    }
-
-    // | risk introduces risk_score, risk_factors, risk_entity, risk_level
-    if (/^risk\b/i.test(stage)) {
-      for (const f of RBA_SPILL_FIELDS) derived.add(f);
-    }
-
-    // | prevalence introduces prevalence enrichment fields
-    if (/^prevalence\b/i.test(stage)) {
-      for (const f of PREVALENCE_FIELDS) derived.add(f);
-    }
+    collectStageDerivedFields(stages[i], derived);
   }
 
   return derived;
@@ -716,7 +948,7 @@ export function extractQueryFields(query: string): string[] {
   const clean = stripQueryComments(query);
   const masked = maskStringLiterals(clean);
   const stages = splitPipeStages(masked);
-  const derived = extractDerivedFields(query);
+  const priorDerived = new Set<string>();
   const fields: string[] = [];
 
   const addField = (raw: string) => {
@@ -724,7 +956,7 @@ export function extractQueryFields(query: string): string[] {
     if (
       NPL_KEYWORDS.has(lower) ||
       NPL_COMMAND_PARAMS.has(lower) ||
-      derived.has(lower)
+      priorDerived.has(lower)
     ) {
       return;
     }
@@ -762,7 +994,9 @@ export function extractQueryFields(query: string): string[] {
       }
     }
 
-    // Group-by fields on aggregation stages (`| stats ... by a, b`)
+    // Group-by fields on aggregation stages (`| stats ... by a, b`):
+    // filter against `priorDerived` (fields produced by earlier stages), while
+    // still checking fields introduced only by THIS stage's own alias (`as x by x`).
     if (
       cmd &&
       ['stats', 'timechart', 'eventstats', 'streamstats', 'chart', 'top', 'rare'].includes(cmd)
@@ -773,14 +1007,15 @@ export function extractQueryFields(query: string): string[] {
         for (const tok of tokens) {
           if (!tok || tok.includes('=')) continue;
           if (/^[a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*$/.test(tok)) {
-            // Group-by fields read input fields, so do not skip if shadowed by alias
-            const lower = tok.toLowerCase();
-            if (!NPL_KEYWORDS.has(lower) && !NPL_COMMAND_PARAMS.has(lower) && !fields.includes(tok)) {
-              fields.push(tok);
-            }
+            addField(tok);
           }
         }
       }
+    }
+
+    // Record fields derived by this stage AFTER checking its input predicates & `by` clause.
+    if (i > 0) {
+      collectStageDerivedFields(stage, priorDerived);
     }
   }
 

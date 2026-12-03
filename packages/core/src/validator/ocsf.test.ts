@@ -3,14 +3,17 @@ import { parseDetectionFile } from '../parser/index.js';
 import {
   classifyDetectionTier,
   compareNanoVersions,
+  extractQueryFields,
   getOcsfClassName,
   isCompatibleNanoVersion,
   isKnownOcsfClassUid,
   isKnownOcsfField,
   lookupOcsfField,
+  maskStringLiterals,
   NANO_SPOOL_MIN_VERSION,
   OCSF_SCHEMA_VERSION,
   parseNanoVersion,
+  stripQueryComments,
 } from '../schema/ocsf.js';
 import { validateDetection } from './index.js';
 
@@ -110,6 +113,120 @@ describe('OCSF 1.10.0 schema registry', () => {
     const typo = lookupOcsfField('process.cmdline');
     expect(typo.known).toBe(false);
     expect(typo.suggestions).toContain('process.cmd_line');
+
+    const hashTypo = lookupOcsfField('file.hashes.sha25');
+    expect(hashTypo.known).toBe(false);
+    expect(hashTypo.suggestions).toContain('file.hashes.sha256');
+
+    const enrichBogus = lookupOcsfField('enrichments.totally_bogus_field');
+    expect(enrichBogus.known).toBe(false);
+  });
+
+  it('resolves 100% of canonical/promoted nano/spool OCSF 1.10.0 columns (ocsf.rs + promoted.json + agentlane.rs)', () => {
+    const canonicalPromotedColumns = [
+      'action_id', 'activity', 'activity_id', 'activity_name',
+      'actor.process.cmd_line', 'actor.process.file.hashes.sha256', 'actor.process.file.hashes.value',
+      'actor.process.file.path', 'actor.process.name', 'actor.process.pid', 'actor.process.uid',
+      'actor.user.domain', 'actor.user.email_addr', 'actor.user.name', 'actor.user.type', 'actor.user.uid',
+      'answers.rdata', 'api.operation', 'api.service.name', 'auth_protocol', 'auth_protocol_id',
+      'category_name', 'category_uid', 'class_name', 'class_uid',
+      'cloud.account.name', 'cloud.account.uid', 'cloud.provider', 'cloud.region',
+      'connection_info.direction_id', 'connection_info.protocol_name', 'connection_info.protocol_num',
+      'device.hostname', 'device.ip', 'device.os.name', 'device.uid', 'disposition_id',
+      'dst_endpoint.autonomous_system.name', 'dst_endpoint.autonomous_system.number',
+      'dst_endpoint.hostname', 'dst_endpoint.ip', 'dst_endpoint.location.continent',
+      'dst_endpoint.location.country', 'dst_endpoint.mac', 'dst_endpoint.port',
+      'duration', 'email.from', 'email.message_uid', 'email.subject', 'email.to',
+      'enrichments.custom_dest_ip_tags',
+      'enrichments.custom_ioc_dest_ip_confidence', 'enrichments.custom_ioc_dest_ip_malware', 'enrichments.custom_ioc_dest_ip_threat_type',
+      'enrichments.custom_ioc_domain_confidence', 'enrichments.custom_ioc_domain_malware', 'enrichments.custom_ioc_domain_threat_type',
+      'enrichments.custom_ioc_hash_confidence', 'enrichments.custom_ioc_hash_malware', 'enrichments.custom_ioc_hash_threat_type',
+      'enrichments.custom_ioc_src_ip_confidence', 'enrichments.custom_ioc_src_ip_malware', 'enrichments.custom_ioc_src_ip_threat_type',
+      'enrichments.custom_ioc_url_confidence', 'enrichments.custom_ioc_url_malware', 'enrichments.custom_ioc_url_threat_type',
+      'enrichments.custom_src_ip_tags',
+      'enrichments.ioc_confidence',
+      'enrichments.ioc_dest_ip_confidence', 'enrichments.ioc_dest_ip_malware', 'enrichments.ioc_dest_ip_threat_type',
+      'enrichments.ioc_domain_confidence', 'enrichments.ioc_domain_malware', 'enrichments.ioc_domain_threat_type',
+      'enrichments.ioc_hash_confidence', 'enrichments.ioc_hash_malware', 'enrichments.ioc_hash_threat_type',
+      'enrichments.ioc_source',
+      'enrichments.ioc_src_ip_confidence', 'enrichments.ioc_src_ip_malware', 'enrichments.ioc_src_ip_threat_type',
+      'enrichments.ioc_tags',
+      'enrichments.ioc_url_confidence', 'enrichments.ioc_url_malware', 'enrichments.ioc_url_threat_type',
+      'enrichments.name', 'enrichments.value',
+      'event_time_ms',
+      'file.hashes.sha256', 'file.hashes.value', 'file.name', 'file.path',
+      'finding_info.title', 'finding_info.uid',
+      'http_request.http_method', 'http_request.referrer', 'http_request.url.categories',
+      'http_request.url.hostname', 'http_request.url.path', 'http_request.url.url_string',
+      'http_request.user_agent', 'http_response.code',
+      'id', 'ingest_time_ms', 'is_mfa', 'logon_type_id', 'message',
+      'metadata.correlation_uid', 'metadata.event_code', 'metadata.log_name', 'metadata.log_provider',
+      'metadata.log_source', 'metadata.product.feature.name', 'metadata.product.name',
+      'metadata.product.vendor_name', 'metadata.uid', 'metadata.version',
+      'module.file.name', 'module.file.path',
+      'observables.type_id', 'observables.value', 'ocsf_version',
+      'prevalence_dest_domain', 'prevalence_dest_ip', 'prevalence_file_hash',
+      'prevalence_min', 'prevalence_process_hash',
+      'process.cmd_line', 'process.file.hashes.sha256', 'process.file.hashes.value',
+      'process.file.path', 'process.name', 'process.parent_process.cmd_line',
+      'process.parent_process.name', 'process.pid', 'process.uid',
+      'query.hostname', 'query.type', 'raw_data', 'raw_event_json', 'rcode_id',
+      'reg_key.path', 'reg_value.data', 'reg_value.name', 'reg_value.path',
+      'resources.name', 'resources.type', 'resources.uid',
+      'risk_score', 'session.uid', 'severity', 'severity_id', 'source_type', 'span_id',
+      'src_endpoint.autonomous_system.name', 'src_endpoint.autonomous_system.number',
+      'src_endpoint.hostname', 'src_endpoint.ip', 'src_endpoint.location.continent',
+      'src_endpoint.location.country', 'src_endpoint.mac', 'src_endpoint.port',
+      'status', 'status_id', 'timestamp', 'trace.span.uid', 'trace.uid', 'trace_id',
+      'traffic.bytes_in', 'traffic.bytes_out', 'traffic.packets_in', 'traffic.packets_out',
+      'type_uid', 'url.hostname', 'url.url_string',
+      'user.domain', 'user.email_addr', 'user.name', 'user.uid',
+      'vulnerabilities.cve.uid',
+    ];
+
+    const extraShorthands = [
+      'file.hashes.sha1',
+      'file.hashes.md5',
+      'file.hashes.sha512',
+      'process.file.hashes.sha1',
+      'process.file.hashes.md5',
+      'process.file.hashes.sha512',
+      'actor.process.file.hashes.sha1',
+      'actor.process.file.hashes.md5',
+      'actor.process.file.hashes.sha512',
+      'module.file.hashes.sha256',
+      'script.hashes.sha256',
+      'enrichments.ioc_matched',
+      'enrichments.ioc_type',
+      'enrichments.ioc_value',
+      'enrichments.ioc_feed',
+      'enrichments.ioc_confidence',
+      'enrichments.ioc_threat_type',
+      'enrichments.custom_matched',
+      'enrichments.custom_list',
+      'src_endpoint.location.country_name',
+      'src_endpoint.location.continent_code',
+      'dst_endpoint.location.country_name',
+      'dst_endpoint.location.continent_code',
+      'src_endpoint.autonomous_system.domain',
+      'dst_endpoint.autonomous_system.domain',
+    ];
+
+    expect(canonicalPromotedColumns).toHaveLength(180);
+    for (const col of [...canonicalPromotedColumns, ...extraShorthands]) {
+      expect(lookupOcsfField(col).known, `expected promoted column "${col}" to resolve cleanly`).toBe(true);
+    }
+
+    // End-to-end validation using promoted hash + enrichment columns produces 0 warnings
+    const promotedQuery = validateDetection(
+      makeRule(
+        BASE_REALTIME,
+        'class_uid=1007 process.file.hashes.sha256="deadbeef" AND enrichments.ioc_matched="true" AND enrichments.ioc_confidence>=80'
+      )
+    );
+    expect(promotedQuery.valid).toBe(true);
+    expect(promotedQuery.errors).toEqual([]);
+    expect(promotedQuery.warnings).toEqual([]);
   });
 });
 
@@ -259,6 +376,100 @@ folder: Automated`,
       makeRule(BASE_REALTIME, 'class_uid=1007 | where process.cmd_line CONTAINS "\\"encoded\\""')
     );
     expect(escapedQuotes.valid).toBe(true);
+  });
+
+  it('masks /.../ regex literals in lockstep across comment stripping, pipe splitting, field extraction, and quote checks', () => {
+    // Case 1: alternation pipes inside regex literal must not trigger Tier-1 stateful commands
+    const altQuery = 'class_uid=1007 process.cmd_line=/(powershell|head|top|sort)/i';
+    expect(classifyDetectionTier(altQuery).tier).toBe('tier0_realtime');
+    const altRes = validateDetection(makeRule(BASE_REALTIME, altQuery));
+    expect(altRes.valid).toBe(true);
+    expect(altRes.errors).toEqual([]);
+    expect(altRes.warnings).toEqual([]);
+    expect(altRes.tier?.tier).toBe('tier0_realtime');
+
+    // Case 2: single/double quotes inside regex literal must not trigger UNCLOSED_QUOTE
+    const quoteRegexQuery = "class_uid=1007 process.cmd_line=/foo'bar/";
+    const quoteRes = validateDetection(makeRule(BASE_REALTIME, quoteRegexQuery));
+    expect(quoteRes.valid).toBe(true);
+    expect(quoteRes.errors).toEqual([]);
+    expect(quoteRes.warnings).toEqual([]);
+
+    // Case 3: escaped slashes / URL patterns inside regex literal must NOT be truncated by // comment stripping
+    const urlRegexQuery = 'class_uid=4002 http_request.url.url_string=/https?:\\/\\/evil\\.com/';
+    expect(stripQueryComments(urlRegexQuery)).toBe(urlRegexQuery);
+    const urlRes = validateDetection(makeRule(BASE_REALTIME, urlRegexQuery));
+    expect(urlRes.valid).toBe(true);
+    expect(urlRes.errors).toEqual([]);
+    expect(urlRes.warnings).toEqual([]);
+
+    // Escaped slash immediately before closing slash (/https?:\/\//) and /* inside regex
+    const trailingSlashRegex = 'class_uid=4002 http_request.url.url_string=/https?:\\/\\//';
+    expect(stripQueryComments(trailingSlashRegex)).toBe(trailingSlashRegex);
+    const slashStarRegex = 'class_uid=1007 process.cmd_line=/foo\\/*bar/ // trailing comment';
+    expect(stripQueryComments(slashStarRegex).trim()).toBe('class_uid=1007 process.cmd_line=/foo\\/*bar/');
+
+    // Operators (=~, !=, !~, ~, MATCHES), character classes containing `/` and `'`, and `=` inside regex
+    const operatorVariants = [
+      'class_uid=1007 process.cmd_line=~/powershell|head|top/i',
+      'class_uid=1007 process.cmd_line!=/(sort|rare|dedup)/i',
+      'class_uid=1007 process.cmd_line!~/(stats|join)/i',
+      'class_uid=1007 process.cmd_line~/(head|tail)/i',
+      'class_uid=1007 process.cmd_line MATCHES /(powershell|head|sort)/i',
+      "class_uid=4002 http_request.url.url_string=/[a-z'/|]+token=[a-f0-9]+/i",
+    ];
+    for (const q of operatorVariants) {
+      const res = validateDetection(makeRule(BASE_REALTIME, q));
+      expect(res.valid, `expected valid: ${q}`).toBe(true);
+      expect(res.errors, `expected 0 errors: ${q}`).toEqual([]);
+      expect(res.warnings, `expected 0 warnings: ${q}`).toEqual([]);
+      expect(res.tier?.tier, `expected tier0_realtime: ${q}`).toBe('tier0_realtime');
+    }
+
+    // Division expressions are NOT mistaken for regex literals
+    const divQuery = 'class_uid=4001 | eval mb = traffic.bytes_out / 1024 / 1024 | where mb > 50';
+    expect(maskStringLiterals(divQuery)).toBe(divQuery);
+    const divRes = validateDetection(makeRule(BASE_REALTIME, divQuery));
+    expect(divRes.valid).toBe(true);
+    expect(divRes.warnings).toEqual([]);
+
+    // Real unclosed quote AFTER a valid regex literal is still caught
+    const realUnclosed = 'class_uid=1007 process.cmd_line=/foo"bar/ AND process.name="unclosed';
+    const realUnclosedRes = validateDetection(makeRule(BASE_REALTIME, realUnclosed));
+    expect(realUnclosedRes.valid).toBe(false);
+    expect(realUnclosedRes.errors.some((e) => e.code === 'UNCLOSED_QUOTE')).toBe(true);
+  });
+
+  it('tracks priorDerived incrementally across pipe stages including aggregation by clauses', () => {
+    // Derived field from | eval used in later | stats ... by must produce 0 INVALID_OCSF_FIELD warnings
+    const evalThenStats =
+      'class_uid=1007 | eval norm_cmd = lower(process.cmd_line) | stats count by norm_cmd, device.hostname';
+    expect(extractQueryFields(evalThenStats)).toEqual(['class_uid', 'device.hostname']);
+    const evalStatsRes = validateDetection(makeRule(BASE_SCHEDULED, evalThenStats));
+    expect(evalStatsRes.valid).toBe(true);
+    expect(evalStatsRes.errors).toEqual([]);
+    expect(evalStatsRes.warnings).toEqual([]);
+
+    // Derived field from | rename used in later | stats ... by produces 0 warnings
+    const renameThenStats =
+      'class_uid=1007 | rename process.name as proc_alias | stats count() as hits by proc_alias, device.hostname | where hits > 3';
+    const renameRes = validateDetection(makeRule(BASE_SCHEDULED, renameThenStats));
+    expect(renameRes.valid).toBe(true);
+    expect(renameRes.warnings).toEqual([]);
+
+    // Forward reference: unknown field used BEFORE | eval defines it must still be flagged
+    const forwardRef = 'class_uid=1007 bogus_pre=1 | eval bogus_pre = 2';
+    const forwardRes = validateDetection(makeRule(BASE_SCHEDULED, forwardRef));
+    expect(forwardRes.warnings.some((w) => w.code === 'INVALID_OCSF_FIELD' && w.message.includes('bogus_pre'))).toBe(
+      true
+    );
+
+    // Same-stage alias shadowing: `| stats count() as bogus_col by bogus_col` still validates input `bogus_col`
+    const sameStageShadow = 'class_uid=1007 | stats count() as bogus_col by bogus_col';
+    const shadowRes = validateDetection(makeRule(BASE_SCHEDULED, sameStageShadow));
+    expect(shadowRes.warnings.some((w) => w.code === 'INVALID_OCSF_FIELD' && w.message.includes('bogus_col'))).toBe(
+      true
+    );
   });
 });
 

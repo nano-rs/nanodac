@@ -175,11 +175,11 @@ export function getApiKey(): string {
 export const DEFAULT_CONFIG = `# Nanodac Configuration
 # Detection-as-Code for nano/spool (OCSF 1.10.0)
 
-# nano/spool API URL
-apiUrl: https://your-nano-spool-instance.com:3000
+# nano/spool URL (e.g., https://nano.example.com or http://localhost:8080 for local Compose)
+apiUrl: https://your-nano-spool-instance.com
 
-# Search service URL (optional, defaults to apiUrl or port 3002 in local dev)
-# searchUrl: https://your-nano-spool-instance.com:3002
+# Optional search service URL override (defaults to apiUrl; only needed when search is exposed separately)
+# searchUrl: http://localhost:3002
 
 # Path to detections directory (relative to this file)
 detectionsDir: ./detections

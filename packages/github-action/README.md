@@ -66,7 +66,7 @@ jobs:
 
 Add these secrets to your repository:
 
-- `NANOSIEM_URL` - Your nano/spool API URL (e.g., `https://nano.example.com:3000`)
+- `NANOSIEM_URL` - Your nano/spool URL (e.g., `https://nano.example.com` or `http://localhost:8080`)
 - `NANOSIEM_API_KEY` - API key with detection permissions
 - `NANOSIEM_SEARCH_URL` - (Optional) nano/spool Search service URL
 

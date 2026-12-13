@@ -26,7 +26,7 @@ import { parseLookbackToMinutes } from '../validator/index.js';
 
 /** Client configuration */
 export interface NanosiemClientConfig {
-  /** nano/spool API base URL (e.g., "https://nano.example.com:3000") */
+  /** nano/spool API base URL (e.g., "https://nano.example.com" or "http://localhost:8080") */
   apiUrl: string;
   /** Search service URL (optional; defaults to apiUrl, e.g., "https://nano.example.com:3002") */
   searchUrl?: string;

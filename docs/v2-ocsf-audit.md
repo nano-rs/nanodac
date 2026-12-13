@@ -1,24 +1,38 @@
-# nano v2 API and OCSF audit
+# nano/spool API and OCSF 1.10.0 audit (`v2.5.0-rc.1`)
 
-Audited against `nano-rs/nanosiem` `origin/clickhouse/dev` at
-`df20f16e964df40245c18aa2d8cfac02ac721988` on 2026-11-08.
+Updated for **nano/spool** + **nano/etch** + **OCSF 1.10.0** (`v2.5.0-rc.1`) against
+`spike/nano-ocsf-poc` on 2026-12-03 (superseding the earlier 2026-11-08 ClickHouse OCSF 1.9.0 audit).
 
 ## Contract decisions
 
-- nano v2 stores logs in the ClickHouse OCSF path and queries them through the
-  `logs` dataset.
-- `GET /api/schema/fields` returns only `schema` and `fields`. It does not return
-  `schema_version` or `strict_canonical_fields`.
-- The v2 OCSF registry is version-agnostic. It currently embeds an OCSF 1.9.0
-  contract, while each stored event retains its own `metadata.version`. nanodac
-  therefore requires `schema: "ocsf"` but does not invent a tenant-wide version.
+- **nano/spool** stores native OCSF `1.10.0` events (normalized by **nano/etch**) and
+  queries them through nPL (`logs` default, plus `spans`, `metrics`, and `risk` datasets)
+  with zero ClickHouse materialized views.
+- `GET /api/schema/fields` returns `schema: "ocsf"` and `fields` (merging canonical OCSF
+  promoted fields with live discovered segment fields for callers with `search:execute`).
+- The OCSF registry embeds both OCSF `1.9.0` and `1.10.0` contracts (88 classes, 201 objects,
+  including `4015` `dns_zone_transfer_activity`, `ai_capability`, `ai_status`, `dns_soa`,
+  `firewall_rule_evaluation`, `physical_site`, `site_zone`, and `wifi`). nanodac embeds
+  the canonical OCSF `1.10.0` graph for offline validation and warns on unknown or legacy
+  flat UDM columns.
+- **2-tier detection runtime**:
+  - **Tier-0 real-time** (`detection_mode: real-time`): stateless single-event filters and
+    stateless transforms (`| where`, `| eval`, `| risk`, `| rename`, `| table`, `| fields`)
+    evaluate in-flight at ingest in `< 50 ms` with zero materialized views. `class_uid=2004`
+    (Detection Finding) is never re-evaluated by Tier-0 rules to prevent feedback loops.
+  - **Tier-1 scheduled** (`detection_mode: scheduled`): stateful / cross-event queries
+    (`| stats`, `| timechart`, `| eventstats`, `| prevalence`, `| join`, `| dedup`, `| top`,
+    `| rare`, `| sort`, `| head`) and non-logs datasets (`dataset: risk`, `spans`, `metrics`)
+    evaluate on cron schedule with 72h late-arrival back-checks.
+- SemVer prerelease versions such as `2.5.0-rc.1` (`-rc.N`) are parsed and compared per
+  SemVer 2.0.0 rules.
 - First-party parser and rule content follows `main`; the UDM archive remains on
   `legacy/clickhouse`.
 - API keys use `X-API-Key`. `NANOSIEM_SEARCH_URL` remains optional for deployments
-  that expose search separately.
-- The v2 search response has `results`, `total_count`, `execution_time_ms`, and
-  `fields`. Lake-only `total_count_exact`, `has_more`, and `next_offset` fields
-  are not part of the contract.
+  that expose search separately (e.g. `:3002` beside `:3000` in local dev).
+- The search response has `results`, `total_count`, `execution_time_ms`, and `fields`
+  (plus optional `display_type`, `queue_wait_ms`, `server_wall_ms`).
+- Circuit breaker reset is exposed at `POST /api/detections/{id}/circuit-breaker/reset`.
 
 ## Route parity
 

@@ -1,7 +1,7 @@
 {
   "name": "@nano-rs/dac-cli",
   "version": "0.2.0",
-  "description": "CLI for NanoSIEM detection-as-code",
+  "description": "CLI for nano/spool detection-as-code (OCSF 1.10.0)",
   "type": "module",
   "bin": {
     "nanodac": "./dist/index.js"

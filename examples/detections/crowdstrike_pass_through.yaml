@@ -1,6 +1,6 @@
 ---
 title: crowdstrike_detection_pass_through
-description: Passes through CrowdStrike detections as individual NanoSIEM alerts. Each vendor detection becomes its own alert for 1:1 tracking.
+description: Passes through CrowdStrike detections as individual nano/spool alerts. Each vendor detection becomes its own alert for 1:1 tracking.
 author: dan
 severity: high
 mode: alerting
@@ -8,7 +8,7 @@ detection_mode: scheduled
 schedule: "*/1 * * * *"
 lookback: 5m
 alert_mode: per_event
-mitre_tactics: TA0001
+mitre_tactics: TA0002
 mitre_techniques: T1059
 tags:
   - endpoint

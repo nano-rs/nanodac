@@ -105,9 +105,9 @@ async function main(): Promise<void> {
   await server.connect(transport);
 
   // Log to stderr so it doesn't interfere with MCP communication
-  console.error('nanodac MCP server started');
+  console.error('nanodac MCP server started (nano/spool + OCSF 1.10.0)');
   console.error('Required environment variables:');
-  console.error('  NANOSIEM_API_URL - NanoSIEM API URL');
+  console.error('  NANOSIEM_API_URL - nano/spool API URL');
   console.error('  NANOSIEM_API_KEY - API key for authentication');
   console.error('  NANOSIEM_SEARCH_URL - Search service URL (optional)');
 }

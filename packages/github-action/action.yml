@@ -1,18 +1,18 @@
 name: 'NanoDac Detection Sync'
-description: 'Validate and deploy NanoSIEM detection rules'
+description: 'Validate and deploy OCSF 1.10.0 detection rules to nano/spool'
 branding:
   icon: 'shield'
   color: 'blue'
 
 inputs:
   nanosiem-url:
-    description: 'NanoSIEM API URL'
+    description: 'nano/spool API URL'
     required: true
   api-key:
-    description: 'NanoSIEM API key'
+    description: 'nano/spool API key'
     required: true
   search-url:
-    description: 'NanoSIEM Search service URL (optional)'
+    description: 'nano/spool Search service URL (optional)'
     required: false
   detections-dir:
     description: 'Directory containing detection files'

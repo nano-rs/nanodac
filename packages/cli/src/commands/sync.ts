@@ -1,11 +1,10 @@
 /**
  * nanodac sync command
  *
- * Synchronizes local detection files with NanoSIEM
+ * Synchronizes local detection files with nano/spool
  */
 
 import { readFile } from 'fs/promises';
-import { relative, sep } from 'path';
 import fg from 'fast-glob';
 import chalk from 'chalk';
 import {
@@ -13,10 +12,16 @@ import {
   validateDetection,
   NanosiemClient,
   detectionToApiPayload,
+  diffDetectionRule,
   type Detection,
   type DetectionRule,
 } from '@nano-rs/dac-core';
-import { requireConfig, getApiKey, type NanodacConfig } from '../config.js';
+import {
+  requireConfig,
+  getApiKey,
+  sourceProvenance,
+  type NanodacConfig,
+} from '../config.js';
 
 interface SyncOptions {
   dryRun?: boolean;
@@ -190,102 +195,16 @@ function calculateSyncPlan(
   return plan;
 }
 
-/**
- * Detection-as-Code provenance for a local file (NAN-1764): the repo-root-relative
- * `source_path` nano needs to target the real file, plus the optional repo URL.
- *
- * `detection.filePath` is absolute (config's `detectionsDir` is resolved to an
- * absolute path), so we re-anchor it to the config directory — the DaC repo root
- * by convention — and normalize to forward slashes for GitHub.
- */
-function sourceProvenance(
-  config: NanodacConfig,
-  detection: Detection
-): { sourcePath: string; sourceRepoUrl?: string } {
-  const base = config.baseDir ?? process.cwd();
-  const rel = relative(base, detection.filePath);
-  const sourcePath = sep === '\\' ? rel.split(sep).join('/') : rel;
-  return { sourcePath, sourceRepoUrl: config.repoUrl };
-}
-
 function needsUpdate(
   local: Detection,
   remote: DetectionRule,
   config: NanodacConfig
 ): boolean {
-  // Compare key fields
-  const localPayload = detectionToApiPayload(local);
-
-  // NAN-1764: refresh/backfill DaC provenance so a subsequent tuning PR targets
-  // the real file. A capable server always echoes `source_path` (as `null` for
-  // nano-native rules); an older nano omits the field entirely — key off that
-  // `undefined` so this never churns every rule against a server that can't
-  // store provenance. On a capable server this fires once to backfill, then on
-  // any future move/rename, and settles when the recorded path matches.
-  if (remote.source_path !== undefined) {
-    const { sourcePath } = sourceProvenance(config, local);
-    if ((remote.source_path ?? '') !== sourcePath) return true;
-  }
-
-  if (localPayload.query !== remote.query) return true;
-  if (localPayload.severity !== remote.severity) return true;
-  if (localPayload.mode !== remote.mode) return true;
-  if (localPayload.detection_mode !== remote.detection_mode) return true;
-  if (localPayload.description !== remote.description) return true;
-  if (localPayload.schedule_cron !== remote.schedule_cron) return true;
-  if (localPayload.lookback_minutes !== remote.lookback_minutes) return true;
-
-  // Compare arrays
-  if (
-    JSON.stringify(localPayload.mitre_tactics) !==
-    JSON.stringify(remote.mitre_tactics)
-  )
-    return true;
-  if (
-    JSON.stringify(localPayload.mitre_techniques) !==
-    JSON.stringify(remote.mitre_techniques)
-  )
-    return true;
-  if (JSON.stringify(localPayload.tags) !== JSON.stringify(remote.tags))
-    return true;
-
-  // Compare AI triage hints
-  if (
-    JSON.stringify(localPayload.ai_triage_hints) !==
-    JSON.stringify(remote.ai_triage_hints)
-  )
-    return true;
-
-  // Compare additional fields
-  if (localPayload.alert_mode !== remote.alert_mode) return true;
-  if (localPayload.reference_url !== remote.reference_url) return true;
-  if (localPayload.author !== remote.author) return true;
-  if (localPayload.realtime_enabled !== remote.realtime_enabled) return true;
-  if (localPayload.case_visibility !== remote.case_visibility) return true;
-  if (localPayload.folder !== remote.folder) return true;
-  if (
-    JSON.stringify(localPayload.case_group_ids) !==
-    JSON.stringify(remote.case_group_ids)
-  )
-    return true;
-  if (localPayload.auto_tuning_enabled !== remote.auto_tuning_enabled)
-    return true;
-  if (
-    localPayload.auto_tuning_min_confidence !==
-    remote.auto_tuning_min_confidence
-  )
-    return true;
-  if (localPayload.auto_tuning_critical !== remote.auto_tuning_critical)
-    return true;
-
-  // Playbook auto-attach fields
-  const localMode = localPayload.playbook_selector_mode ?? 'none';
-  const remoteMode = remote.playbook_selector_mode ?? 'none';
-  if (localMode !== remoteMode) return true;
-  if ((localPayload.playbook_id ?? null) !== (remote.playbook_id ?? null))
-    return true;
-
-  return false;
+  const localPayload = detectionToApiPayload(
+    local,
+    sourceProvenance(config, local)
+  );
+  return diffDetectionRule(localPayload, remote).length > 0;
 }
 
 function displaySyncPlan(plan: SyncPlan): void {

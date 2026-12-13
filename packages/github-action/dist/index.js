@@ -36753,6 +36753,769 @@ import { readFile } from "fs/promises";
 
 // ../core/dist/index.js
 var import_yaml = __toESM(require_dist(), 1);
+var OCSF_1_10_VERSION = "1.10.0";
+var OCSF_1_10_CLASSES = { "0": "base_event", "1001": "file_activity", "1002": "kernel_extension_activity", "1003": "kernel_activity", "1004": "memory_activity", "1005": "module_activity", "1006": "scheduled_job_activity", "1007": "process_activity", "1008": "event_log_actvity", "1009": "script_activity", "1010": "peripheral_activity", "1011": "device_power_state_activity", "1012": "clipboard_activity", "2001": "security_finding", "2002": "vulnerability_finding", "2003": "compliance_finding", "2004": "detection_finding", "2005": "incident_finding", "2006": "data_security_finding", "2007": "application_security_posture_finding", "2008": "iam_analysis_finding", "3001": "account_change", "3002": "authentication", "3003": "authorize_session", "3004": "entity_management", "3005": "user_access", "3006": "group_management", "3007": "user_management", "3008": "role_management", "4001": "network_activity", "4002": "http_activity", "4003": "dns_activity", "4004": "dhcp_activity", "4005": "rdp_activity", "4006": "smb_activity", "4007": "ssh_activity", "4008": "ftp_activity", "4009": "email_activity", "4010": "network_file_activity", "4011": "email_file_activity", "4012": "email_url_activity", "4013": "ntp_activity", "4014": "tunnel_activity", "4015": "dns_zone_transfer_activity", "5001": "inventory_info", "5002": "config_state", "5003": "user_inventory", "5004": "patch_state", "5006": "kernel_object_query", "5007": "file_query", "5008": "folder_query", "5009": "admin_group_query", "5010": "job_query", "5011": "module_query", "5012": "network_connection_query", "5013": "networks_query", "5014": "peripheral_device_query", "5015": "process_query", "5016": "service_query", "5017": "session_query", "5018": "user_query", "5019": "device_config_state_change", "5020": "software_info", "5021": "osint_inventory_info", "5022": "startup_item_query", "5023": "cloud_resources_inventory_info", "5040": "evidence_info", "6001": "web_resources_activity", "6002": "application_lifecycle", "6003": "api_activity", "6004": "web_resource_access_activity", "6005": "datastore_activity", "6006": "file_hosting", "6007": "scan_activity", "6008": "application_error", "7001": "remediation_activity", "7002": "file_remediation_activity", "7003": "process_remediation_activity", "7004": "network_remediation_activity", "8001": "drone_flights_activity", "8002": "airborne_broadcast_activity", "201001": "win/registry_key_activity", "201002": "win/registry_value_activity", "201003": "win/windows_resource_activity", "201004": "win/windows_service_activity", "205004": "win/registry_key_query", "205005": "win/registry_value_query", "205019": "win/prefetch_query" };
+var OCSF_1_10_TOP = { "access_analysis_result": "access_analysis_result", "access_list": 0, "access_mask": 0, "access_result": 1, "account_switch_type": 0, "account_switch_type_id": 0, "action": 0, "action_id": 0, "activity_id": 0, "activity_name": 0, "actor": "actor", "actual_permissions": 0, "additional_firewall_rules": "firewall_rule_evaluation", "ai_agent": "ai_agent", "ai_capability": "ai_capability", "ai_model": "ai_model", "ai_status": "ai_status", "aircraft": "aircraft", "analytic": "analytic", "anomaly_analyses": "anomaly_analysis", "answers": "dns_answer", "api": "api", "app": "product", "app_name": 0, "app_protocol_name": 0, "application": "application", "applications": "application", "assessments": "assessment", "assignee": "user", "assignee_group": "group", "attacks": "attack", "attempt": 0, "attestation_list": "attestation", "auth_factors": "auth_factor", "auth_protocol": 0, "auth_protocol_id": 0, "auth_type": 0, "auth_type_id": 0, "authentication_token": "authentication_token", "authority": "dns_resource_record", "authorizations": "authorization", "banner": 0, "base_address": 0, "capabilities": 0, "category_name": 0, "category_uid": 0, "certificate": "certificate", "certificate_chain": 0, "cis_benchmark_result": "cis_benchmark_result", "cis_csc": "cis_csc", "class_name": 0, "class_uid": 0, "classification": 0, "client_dialects": 0, "client_hassh": "hassh", "clipboard": "clipboard", "cloud": "cloud", "codes": 0, "command": 0, "command_responses": 0, "command_uid": 0, "comment": 0, "compliance": "compliance", "component": 0, "confidence": 0, "confidence_id": 0, "confidence_score": 0, "connection_info": "network_connection_info", "connection_uid": 0, "container": "container", "count": 0, "countermeasures": "d3fend", "create_mask": 0, "cumulative_traffic": "network_traffic", "data_security": "data_security", "data_sources": 0, "database": "database", "databucket": "databucket", "dce_rpc": "dce_rpc", "delay": 0, "delegation": "delegation", "desc": 0, "device": "device", "dialect": 0, "direction": 0, "direction_id": 0, "dispersion": 0, "disposition": 0, "disposition_id": 0, "dns_additional": "dns_section", "dns_zone": 0, "driver": "kernel_driver", "dst_endpoint": "network_endpoint", "duration": 0, "email": "email", "email_auth": "email_auth", "email_uid": 0, "end_time": 0, "end_time_dt": 0, "enrichments": "enrichment", "entity": "managed_entity", "entity_result": "managed_entity", "evidence": 1, "evidences": "evidences", "exit_code": 0, "expiration_time": 0, "expiration_time_dt": 0, "file": "file", "file_diff": 0, "file_result": "file", "finding": "finding", "finding_info": "finding_info", "finding_info_list": "finding_info", "firewall_rule": "firewall_rule", "flag_ids": 0, "flags": 0, "folder": "file", "from": 0, "group": "group", "groups": "group", "http_cookies": "http_cookie", "http_request": "http_request", "http_response": "http_response", "http_status": 0, "iam_role": "iam_role", "iam_roles": "iam_role", "identifier_cookie": 0, "identity_activity_metrics": "identity_activity_metrics", "idp": "idp", "impact": 0, "impact_id": 0, "impact_score": 0, "initiator": 0, "initiator_id": 0, "injection_type": 0, "injection_type_id": 0, "is_alert": 0, "is_cleartext": 0, "is_declared_incident": 0, "is_mfa": 0, "is_new_logon": 0, "is_remote": 0, "is_renewal": 0, "is_src_dst_assignment_known": 0, "is_suspected_breach": 0, "ja4_fingerprint_list": "ja4_fingerprint", "job": "job", "kb_article_list": "kb_article", "kernel": "kernel", "keyboard_info": "keyboard_info", "kill_chain": "kill_chain_phase", "last_run_time": 0, "last_run_time_dt": 0, "launch_type": 0, "launch_type_id": 0, "lease_dur": 0, "likelihood": 0, "likelihood_id": 0, "likelihood_score": 0, "load_balancer": "load_balancer", "log_name": 0, "log_provider": 0, "log_type": 0, "log_type_id": 0, "logon_process": "process", "logon_type": 0, "logon_type_id": 0, "malware": "malware", "malware_scan_info": "malware_scan_info", "message": 0, "message_context": "message_context", "message_trace_uid": 0, "metadata": "metadata", "module": "module", "name": 0, "network_interfaces": "network_interface", "network_observation_point": "network_endpoint", "nist": 0, "notes": "note", "num_detections": 0, "num_files": 0, "num_folders": 0, "num_network_items": 0, "num_processes": 0, "num_records": 0, "num_registry_items": 0, "num_resolutions": 0, "num_skipped_items": 0, "num_trusted_items": 0, "observables": "observable", "observation_point": 0, "observation_point_id": 0, "opcode": 0, "opcode_id": 0, "open_mask": 0, "open_type": 0, "osint": "osint", "package": "package", "packet_list": "packet", "peripheral_device": "peripheral_device", "permission_analysis_results": "permission_analysis_result", "physical_site": "physical_site", "policies": "policy", "policy": "policy", "port": 0, "precision": 0, "prev_reg_key": "win/reg_key", "prev_reg_value": "win/reg_value", "prev_security_level": 0, "prev_security_level_id": 0, "prev_security_states": "security_state", "prev_win_service": "win/win_service", "priority": 0, "priority_id": 0, "privileges": 0, "process": "process", "product": "product", "programmatic_credentials": "programmatic_credential", "protocol_name": 0, "protocol_ver": 0, "proxy": "network_proxy", "proxy_connection_info": "network_connection_info", "proxy_endpoint": "network_proxy", "proxy_http_request": "http_request", "proxy_http_response": "http_response", "proxy_tls": "tls", "proxy_traffic": "network_traffic", "query": "dns_query", "query_additional": "dns_section", "query_evidence": "query_evidence", "query_info": "query_info", "query_result": 0, "query_result_id": 0, "query_time": 0, "query_time_dt": 0, "raw_data": 0, "raw_data_hash": "fingerprint", "raw_data_size": 0, "rcode": 0, "rcode_id": 0, "records": "dns_resource_record", "reg_key": "win/reg_key", "reg_value": "win/reg_value", "region": 0, "relay": "network_interface", "remediation": "remediation", "remote_display": "display", "request": "request", "requested_permissions": 0, "resolved_time": 0, "resolved_time_dt": 0, "resource": "resource_details", "resources": "resource_details", "response": "response", "response_additional": "dns_section", "response_time": 0, "response_time_dt": 0, "risk_details": 0, "risk_level": 0, "risk_level_id": 0, "risk_score": 0, "rssi": 0, "run_count": 0, "sbom": "sbom", "scan": "scan", "schedule_uid": 0, "script": "script", "security_level": 0, "security_level_id": 0, "security_states": "security_state", "server_hassh": "hassh", "service": "service", "session": "session", "severity": 0, "severity_id": 0, "share": 0, "share_type": 0, "share_type_id": 0, "size": 0, "smtp_hello": 0, "soa": "dns_soa", "source_process": "process", "src_endpoint": "network_endpoint", "src_url": 0, "start_time": 0, "start_time_dt": 0, "startup_item": "startup_item", "state": 0, "state_id": 0, "status": 0, "status_code": 0, "status_detail": 0, "status_id": 0, "stratum": 0, "stratum_id": 0, "subgroup": "group", "table": "table", "terminating_signal": 0, "terminating_signal_id": 0, "ticket": "ticket", "tickets": "ticket", "time": 0, "time_dt": 0, "timezone_offset": 0, "tls": "tls", "to": 0, "total": 0, "trace": "trace", "traffic": "network_traffic", "transaction_id": 0, "transaction_uid": 0, "transfer_type": 0, "transfer_type_id": 0, "tree_uid": 0, "tunnel_interface": "network_interface", "tunnel_type": 0, "tunnel_type_id": 0, "type": 0, "type_id": 0, "type_name": 0, "type_uid": 0, "unmanned_aerial_system": "unmanned_aerial_system", "unmanned_system_operating_area": "unmanned_system_operating_area", "unmanned_system_operator": "user", "unmapped": 1, "updated_entity": "managed_entity", "updated_group": "group", "updated_job": "job", "updated_role": "iam_role", "updated_soa": "dns_soa", "updated_user": "user", "updated_web_resources": "web_resource", "url": "url", "user": "user", "user_result": "user", "users": "user", "vendor_attributes": "vendor_attributes", "verdict": 0, "verdict_id": 0, "version": 0, "vulnerabilities": "vulnerability", "web_resources": "web_resource", "web_resources_result": "web_resource", "win_resource": "win/win_resource", "win_service": "win/win_service" };
+var OCSF_1_10_OBJECTS = { "access_analysis_result": { "access_level": 0, "access_type": 0, "accessors": "user", "additional_restrictions": "additional_restriction", "condition_keys": "key_value_object", "granted_privileges": 0 }, "account": { "is_disabled": 0, "is_locked": 0, "is_on_premises_sync_enabled": 0, "labels": 0, "name": 0, "tags": "key_value_object", "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0 }, "actor": { "app_name": 0, "app_uid": 0, "application": "application", "authorizations": "authorization", "iam_role": "iam_role", "idp": "idp", "invoked_by": 0, "process": "process", "session": "session", "user": "user" }, "additional_restriction": { "policy": "policy", "status": 0, "status_id": 0 }, "advisory": { "avg_timespan": "timespan", "bulletin": 0, "classification": 0, "created_time": 0, "created_time_dt": 0, "desc": 0, "install_state": 0, "install_state_id": 0, "is_superseded": 0, "modified_time": 0, "modified_time_dt": 0, "os": "os", "product": "product", "references": 0, "related_cves": "cve", "related_cwes": "cwe", "size": 0, "src_url": 0, "title": 0, "uid": 0 }, "affected_code": { "end_column": 0, "end_line": 0, "file": "file", "owner": "user", "remediation": "remediation", "rule": "rule", "start_column": 0, "start_line": 0 }, "affected_package": { "architecture": 0, "cpe_name": 0, "epoch": 0, "fixed_in_version": 0, "hash": "fingerprint", "license": 0, "license_url": 0, "name": 0, "package_manager": 0, "package_manager_url": 0, "path": 0, "purl": 0, "release": 0, "remediation": "remediation", "src_url": 0, "type": 0, "type_id": 0, "uid": 0, "vendor_name": 0, "version": 0 }, "agent": { "name": 0, "policies": "policy", "type": 0, "type_id": 0, "uid": 0, "uid_alt": 0, "vendor_name": 0, "version": 0 }, "ai_agent": { "ai_model": "ai_model", "charter": "file", "instance_uid": 0, "name": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "uuid": 0, "version": 0 }, "ai_capability": { "baseline_fingerprint": "fingerprint", "cache_scope": 0, "cache_scope_id": 0, "cache_ttl": 0, "desc_fingerprint": "fingerprint", "input_schema_fingerprint": "fingerprint", "is_destructive": 0, "is_idempotent": 0, "is_open_world": 0, "is_readonly": 0, "mime_type": 0, "name": 0, "namespace": 0, "output_schema_fingerprint": "fingerprint", "service": "service", "source": 0, "source_id": 0, "task_uid": 0, "transaction_uid": 0, "transport": 0, "transport_id": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "uri": 0, "version": 0 }, "ai_model": { "ai_provider": 0, "name": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "ai_status": { "permission_result": 0, "permission_result_id": 0, "stop_reason": 0, "stop_reason_id": 0 }, "aircraft": { "location": "location", "model": 0, "name": 0, "serial_number": 0, "speed": 0, "speed_accuracy": 0, "track_direction": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0, "vertical_speed": 0 }, "analysis_target": { "name": 0, "type": 0 }, "analytic": { "algorithm": 0, "category": 0, "desc": 0, "name": 0, "related_analytics": "analytic", "sensor_info_list": "sensor_info", "state": 0, "state_id": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "anomaly": { "observation_parameter": 0, "observation_type": 0, "observations": "observation", "observed_pattern": 0 }, "anomaly_analysis": { "analysis_targets": "analysis_target", "anomalies": "anomaly", "baselines": "baseline" }, "api": { "group": "group", "operation": 0, "request": "request", "response": "response", "service": "service", "token": "token", "version": 0 }, "application": { "created_time": 0, "created_time_dt": 0, "criticality": 0, "criticality_id": 0, "data": 1, "desc": 0, "first_seen_time": 0, "first_seen_time_dt": 0, "group": "group", "hostname": 0, "labels": 0, "last_seen_time": 0, "last_seen_time_dt": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "owner": "user", "product": "product", "region": 0, "resource_relationship": "graph", "risk_level": 0, "risk_level_id": 0, "risk_score": 0, "sbom": "sbom", "src_url": 0, "tags": "key_value_object", "type": 0, "uid": 0, "uid_alt": 0, "url": "url", "version": 0 }, "assessment": { "category": 0, "desc": 0, "meets_criteria": 0, "name": 0, "policy": "policy", "uid": 0, "uid_numeric": 0 }, "attack": { "mitigation": "mitigation", "sub_technique": "sub_technique", "tactic": "tactic", "tactics": "tactic", "technique": "technique", "version": 0 }, "attestation": { "authority_uid": 0, "chain_uid": 0, "fingerprint": "fingerprint", "prev_event": "prev_event", "signatures": "digital_signature", "uid": 0 }, "auth_factor": { "device": "device", "email_addr": 0, "factor_type": 0, "factor_type_id": 0, "is_hotp": 0, "is_totp": 0, "phone_number": 0, "provider": 0, "security_questions": 0 }, "authentication_token": { "created_time": 0, "created_time_dt": 0, "encryption_details": "encryption_details", "expiration_time": 0, "expiration_time_dt": 0, "is_renewable": 0, "kerberos_flags": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "preauth_type": 0, "preauth_type_id": 0, "session_key_encryption_details": "encryption_details", "tenant_uid": 0, "type": 0, "type_id": 0, "uid": 0, "zone": 0 }, "authorization": { "decision": 0, "policy": "policy" }, "autonomous_system": { "domain": 0, "name": 0, "number": 0 }, "baseline": { "observation_parameter": 0, "observation_type": 0, "observations": "observation", "observed_pattern": 0 }, "campaign": { "name": 0 }, "certificate": { "created_time": 0, "created_time_dt": 0, "expiration_time": 0, "expiration_time_dt": 0, "fingerprints": "fingerprint", "is_self_signed": 0, "issuer": 0, "sans": "san", "serial_number": 0, "subject": 0, "uid": 0, "version": 0 }, "check": { "desc": 0, "name": 0, "resource": "resource_details", "severity": 0, "severity_id": 0, "standards": 0, "status": 0, "status_id": 0, "uid": 0, "version": 0 }, "cis_benchmark": { "cis_controls": "cis_control", "desc": 0, "name": 0 }, "cis_benchmark_result": { "desc": 0, "name": 0, "remediation": "remediation", "rule": "rule" }, "cis_control": { "desc": 0, "name": 0, "version": 0 }, "cis_csc": { "control": 0, "version": 0 }, "classifier_details": { "name": 0, "type": 0, "uid": 0 }, "clipboard": { "contents": "clipboard_item", "name": 0 }, "clipboard_item": { "binary_data": 0, "clipboard_native_type": 0, "mime_type": 0, "string_data": 0 }, "cloud": { "account": "account", "cloud_partition": 0, "org": "organization", "project_uid": 0, "provider": 0, "region": 0, "zone": 0 }, "compliance": { "assessments": "assessment", "category": 0, "checks": "check", "compliance_references": "kb_article", "compliance_standards": "kb_article", "control": 0, "control_parameters": "key_value_object", "desc": 0, "requirements": 0, "standards": 0, "status": 0, "status_code": 0, "status_detail": 0, "status_details": 0, "status_id": 0 }, "container": { "hash": "fingerprint", "image": "image", "is_privileged": 0, "labels": 0, "name": 0, "network_driver": 0, "orchestrator": 0, "pod_uuid": 0, "runtime": 0, "size": 0, "tag": 0, "tags": "key_value_object", "uid": 0 }, "cpu_info": { "cores": 0, "cpu_architecture": 0, "cpu_architecture_id": 0, "cpu_bits": 0, "model": 0, "speed_mhz": 0, "vendor_name": 0 }, "cve": { "created_time": 0, "created_time_dt": 0, "cvss": "cvss", "cwe": "cwe", "cwe_uid": 0, "cwe_url": 0, "desc": 0, "epss": "epss", "modified_time": 0, "modified_time_dt": 0, "product": "product", "references": 0, "related_cwes": "cwe", "title": 0, "type": 0, "uid": 0 }, "cvss": { "base_score": 0, "depth": 0, "metrics": "metric", "overall_score": 0, "severity": 0, "src_url": 0, "vector_string": 0, "vendor_name": 0, "version": 0 }, "cwe": { "caption": 0, "src_url": 0, "uid": 0 }, "d3f_tactic": { "name": 0, "src_url": 0, "uid": 0, "uid_numeric": 0 }, "d3f_technique": { "name": 0, "src_url": 0, "uid": 0, "uid_numeric": 0 }, "d3fend": { "d3f_tactic": "d3f_tactic", "d3f_technique": "d3f_technique", "version": 0 }, "data_classification": { "category": 0, "category_id": 0, "classifier_details": "classifier_details", "confidentiality": 0, "confidentiality_id": 0, "discovery_details": "discovery_details", "policy": "policy", "size": 0, "src_url": 0, "status": 0, "status_details": 0, "status_id": 0, "total": 0, "uid": 0 }, "data_security": { "category": 0, "category_id": 0, "classifier_details": "classifier_details", "confidentiality": 0, "confidentiality_id": 0, "data_lifecycle_state": 0, "data_lifecycle_state_id": 0, "detection_pattern": 0, "detection_system": 0, "detection_system_id": 0, "discovery_details": "discovery_details", "pattern_match": 0, "policy": "policy", "size": 0, "src_url": 0, "status": 0, "status_details": 0, "status_id": 0, "total": 0, "uid": 0 }, "database": { "created_time": 0, "created_time_dt": 0, "data_classification": "data_classification", "data_classifications": "data_classification", "desc": 0, "embedding_model": 0, "groups": "group", "modified_time": 0, "modified_time_dt": 0, "name": 0, "size": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0 }, "databucket": { "agent_list": "agent", "cloud_partition": 0, "created_time": 0, "created_time_dt": 0, "criticality": 0, "data": 1, "data_classification": "data_classification", "data_classifications": "data_classification", "desc": 0, "encryption_details": "encryption_details", "file": "file", "group": "group", "groups": "group", "hostname": 0, "ip": 0, "is_backed_up": 0, "is_encrypted": 0, "is_public": 0, "labels": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "namespace": 0, "owner": "user", "region": 0, "resource_relationship": "graph", "size": 0, "tags": "key_value_object", "type": 0, "type_id": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0, "version": 0, "zone": 0 }, "dce_rpc": { "command": 0, "command_response": 0, "flags": 0, "opnum": 0, "rpc_interface": "rpc_interface" }, "delegation": { "audience": 0, "created_time": 0, "created_time_dt": 0, "expiration_time": 0, "expiration_time_dt": 0, "issuer_uid": 0, "parent_uid": 0, "scopes": 0, "uid": 0 }, "device": { "agent_list": "agent", "autoscale_uid": 0, "boot_time": 0, "boot_time_dt": 0, "boot_uid": 0, "container": "container", "created_time": 0, "created_time_dt": 0, "desc": 0, "domain": 0, "eid": 0, "first_seen_time": 0, "first_seen_time_dt": 0, "groups": "group", "hostname": 0, "hw_info": "device_hw_info", "hypervisor": 0, "iccid": 0, "image": "image", "imei": 0, "imei_list": 0, "instance_uid": 0, "interface_name": 0, "interface_uid": 0, "ip": 0, "is_backed_up": 0, "is_compliant": 0, "is_managed": 0, "is_mobile_account_active": 0, "is_personal": 0, "is_shared": 0, "is_supervised": 0, "is_trusted": 0, "last_seen_time": 0, "last_seen_time_dt": 0, "location": "location", "mac": 0, "mac_vendor": 0, "meid": 0, "model": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "namespace_pid": 0, "network_interfaces": "network_interface", "org": "organization", "os": "os", "os_machine_uuid": 0, "owner": "user", "peripheral_devices": "peripheral_device", "pool": "group", "region": 0, "risk_level": 0, "risk_level_id": 0, "risk_score": 0, "subnet": 0, "subnet_uid": 0, "type": 0, "type_id": 0, "udid": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0, "vendor_name": 0, "vlan_uid": 0, "vpc_uid": 0, "zone": 0 }, "device_hw_info": { "bios_date": 0, "bios_manufacturer": 0, "bios_ver": 0, "chassis": 0, "cores": 0, "cpu_architecture": 0, "cpu_architecture_id": 0, "cpu_bits": 0, "cpu_cores": 0, "cpu_count": 0, "cpu_info_list": "cpu_info", "cpu_speed": 0, "cpu_type": 0, "desktop_display": "display", "gpu_count": 0, "gpu_info_list": "gpu_info", "keyboard_info": "keyboard_info", "ram_size": 0, "serial_number": 0, "uuid": 0, "vendor_name": 0 }, "digital_signature": { "algorithm": 0, "algorithm_id": 0, "certificate": "certificate", "created_time": 0, "created_time_dt": 0, "developer_uid": 0, "digest": "fingerprint", "serialization": 0, "serialization_id": 0, "state": 0, "state_id": 0, "value": 0 }, "discovery_details": { "count": 0, "occurrence_details": "occurrence_details", "occurrences": "occurrence_details", "rule": "rule", "type": 0, "value": 0 }, "display": { "color_depth": 0, "physical_height": 0, "physical_orientation": 0, "physical_width": 0, "scale_factor": 0 }, "dns_answer": { "class": 0, "flag_ids": 0, "flags": 0, "hostname": 0, "packet_uid": 0, "rdata": 0, "ttl": 0, "type": 0 }, "dns_query": { "class": 0, "hostname": 0, "opcode": 0, "opcode_id": 0, "packet_uid": 0, "type": 0 }, "dns_resource_record": { "class": 0, "hostname": 0, "rdata": 0, "ttl": 0, "type": 0 }, "dns_section": { "records": "dns_resource_record", "tsig": "tsig" }, "dns_soa": { "expire_interval": "timespan", "minimum_ttl": "timespan", "primary_server": 0, "refresh_interval": "timespan", "responsible_party": 0, "retry_interval": "timespan", "sequence_number": 0 }, "domain_contact": { "email_addr": 0, "location": "location", "name": 0, "phone_number": 0, "type": 0, "type_id": 0, "uid": 0 }, "download_info": { "referrer": 0, "src_endpoint": "network_endpoint", "src_url": 0, "type": 0, "type_id": 0 }, "edge": { "data": 1, "is_directed": 0, "labels": 0, "name": 0, "relation": 0, "source": 0, "target": 0, "uid": 0, "uid_numeric": 0 }, "email": { "bcc": 0, "bcc_mailboxes": 0, "cc": 0, "cc_mailboxes": 0, "data_classification": "data_classification", "data_classifications": "data_classification", "delivered_to": 0, "delivered_to_list": 0, "files": "file", "from": 0, "from_list": 0, "from_mailbox": 0, "from_mailboxes": 0, "http_headers": "http_header", "is_read": 0, "message_uid": 0, "raw_header": 0, "reply_to": 0, "reply_to_list": 0, "reply_to_mailboxes": 0, "return_path": 0, "sender": 0, "sender_mailbox": 0, "size": 0, "smtp_from": 0, "smtp_to": 0, "subject": 0, "to": 0, "to_mailboxes": 0, "uid": 0, "urls": "url", "x_originating_ip": 0 }, "email_auth": { "dkim": 0, "dkim_domain": 0, "dkim_signature": 0, "dmarc": 0, "dmarc_override": 0, "dmarc_policy": 0, "spf": 0 }, "encryption_details": { "algorithm": 0, "algorithm_id": 0, "key_length": 0, "key_uid": 0, "type": 0 }, "endpoint": { "agent_list": "agent", "container": "container", "domain": 0, "hostname": 0, "hw_info": "device_hw_info", "instance_uid": 0, "interface_name": 0, "interface_uid": 0, "ip": 0, "location": "location", "mac": 0, "mac_vendor": 0, "name": 0, "namespace_pid": 0, "os": "os", "owner": "user", "pool": "group", "subnet_uid": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "vlan_uid": 0, "vpc_uid": 0, "zone": 0 }, "endpoint_connection": { "code": 0, "network_endpoint": "network_endpoint" }, "enrichment": { "created_time": 0, "created_time_dt": 0, "custom_dest_ip_tags": 0, "custom_ioc_dest_ip_confidence": 0, "custom_ioc_dest_ip_malware": 0, "custom_ioc_dest_ip_threat_type": 0, "custom_ioc_domain_confidence": 0, "custom_ioc_domain_malware": 0, "custom_ioc_domain_threat_type": 0, "custom_ioc_hash_confidence": 0, "custom_ioc_hash_malware": 0, "custom_ioc_hash_threat_type": 0, "custom_ioc_src_ip_confidence": 0, "custom_ioc_src_ip_malware": 0, "custom_ioc_src_ip_threat_type": 0, "custom_ioc_url_confidence": 0, "custom_ioc_url_malware": 0, "custom_ioc_url_threat_type": 0, "custom_list": 0, "custom_matched": 0, "custom_src_ip_tags": 0, "data": 1, "desc": 0, "ioc_confidence": 0, "ioc_dest_ip_confidence": 0, "ioc_dest_ip_malware": 0, "ioc_dest_ip_threat_type": 0, "ioc_domain_confidence": 0, "ioc_domain_malware": 0, "ioc_domain_threat_type": 0, "ioc_feed": 0, "ioc_hash_confidence": 0, "ioc_hash_malware": 0, "ioc_hash_threat_type": 0, "ioc_matched": 0, "ioc_source": 0, "ioc_src_ip_confidence": 0, "ioc_src_ip_malware": 0, "ioc_src_ip_threat_type": 0, "ioc_tags": 0, "ioc_threat_type": 0, "ioc_type": 0, "ioc_url_confidence": 0, "ioc_url_malware": 0, "ioc_url_threat_type": 0, "ioc_value": 0, "name": 0, "provider": 0, "reputation": "reputation", "short_desc": 0, "src_url": 0, "type": 0, "value": 0 }, "environment_variable": { "name": 0, "value": 0 }, "epss": { "created_time": 0, "created_time_dt": 0, "percentile": 0, "score": 0, "version": 0 }, "evidences": { "actor": "actor", "ai_agent": "ai_agent", "api": "api", "connection_info": "network_connection_info", "container": "container", "data": 1, "database": "database", "databucket": "databucket", "device": "device", "dst_endpoint": "network_endpoint", "email": "email", "file": "file", "http_request": "http_request", "http_response": "http_response", "ja4_fingerprint_list": "ja4_fingerprint", "job": "job", "name": 0, "process": "process", "query": "dns_query", "reg_key": "win/reg_key", "reg_value": "win/reg_value", "resources": "resource_details", "script": "script", "src_endpoint": "network_endpoint", "tls": "tls", "uid": 0, "uid_numeric": 0, "url": "url", "user": "user", "verdict": 0, "verdict_id": 0, "win_service": "win/win_service" }, "extension": { "name": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "feature": { "name": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "file": { "accessed_time": 0, "accessed_time_dt": 0, "accessor": "user", "attributes": 0, "company_name": 0, "confidentiality": 0, "confidentiality_id": 0, "created_time": 0, "created_time_dt": 0, "creator": "user", "data_classification": "data_classification", "data_classifications": "data_classification", "desc": 0, "download_info": "download_info", "drive_type": 0, "drive_type_id": 0, "encryption_details": "encryption_details", "ext": 0, "hashes": "fingerprint", "imported_symbols": 0, "internal_name": 0, "is_deleted": 0, "is_encrypted": 0, "is_hidden": 0, "is_public": 0, "is_readonly": 0, "is_system": 0, "mime_type": 0, "modified_time": 0, "modified_time_dt": 0, "modifier": "user", "name": 0, "owner": "user", "parent_folder": 0, "path": 0, "product": "product", "security_descriptor": 0, "shannon_entropy": 0, "signature": "digital_signature", "signatures": "digital_signature", "size": 0, "storage_class": 0, "tags": "key_value_object", "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "uri": 0, "url": "url", "version": 0, "volume": 0, "xattributes": 1 }, "finding": { "created_time": 0, "created_time_dt": 0, "desc": 0, "first_seen_time": 0, "first_seen_time_dt": 0, "last_seen_time": 0, "last_seen_time_dt": 0, "modified_time": 0, "modified_time_dt": 0, "product": "product", "product_uid": 0, "related_events": "related_event", "remediation": "remediation", "src_url": 0, "supporting_data": 1, "title": 0, "types": 0, "uid": 0 }, "finding_info": { "analytic": "analytic", "attack_graph": "graph", "attacks": "attack", "created_time": 0, "created_time_dt": 0, "data_sources": 0, "desc": 0, "first_seen_time": 0, "first_seen_time_dt": 0, "kill_chain": "kill_chain_phase", "last_seen_time": 0, "last_seen_time_dt": 0, "modified_time": 0, "modified_time_dt": 0, "product": "product", "product_uid": 0, "query_info": "query_info", "related_analytics": "analytic", "related_events": "related_event", "related_events_count": 0, "resolved_time": 0, "resolved_time_dt": 0, "src_url": 0, "tags": "key_value_object", "title": 0, "traits": "trait", "types": 0, "uid": 0, "uid_alt": 0 }, "fingerprint": { "algorithm": 0, "algorithm_id": 0, "encoding": 0, "encoding_id": 0, "md5": 0, "serialization": 0, "serialization_id": 0, "sha1": 0, "sha256": 0, "sha512": 0, "value": 0 }, "firewall_rule": { "category": 0, "condition": 0, "desc": 0, "duration": 0, "match_details": 0, "match_location": 0, "name": 0, "rate_limit": 0, "sensitivity": 0, "type": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "firewall_rule_evaluation": { "action": 0, "action_id": 0, "category": 0, "condition": 0, "desc": 0, "disposition": 0, "disposition_id": 0, "duration": 0, "match_details": 0, "match_location": 0, "name": 0, "rate_limit": 0, "sensitivity": 0, "type": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "function_invocation": { "error": 0, "parameters": "parameter", "return_value": 0 }, "gpu_info": { "bus_type": 0, "bus_type_id": 0, "cores": 0, "model": 0, "vendor_name": 0, "vram_mode": 0, "vram_mode_id": 0, "vram_size": 0 }, "graph": { "desc": 0, "edges": "edge", "is_directed": 0, "name": 0, "nodes": "node", "query_language": 0, "query_language_id": 0, "type": 0, "uid": 0, "uid_numeric": 0 }, "group": { "desc": 0, "domain": 0, "name": 0, "privileges": 0, "type": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0 }, "hassh": { "algorithm": 0, "fingerprint": "fingerprint" }, "http_cookie": { "domain": 0, "expiration_time": 0, "expiration_time_dt": 0, "http_only": 0, "is_http_only": 0, "is_secure": 0, "name": 0, "path": 0, "samesite": 0, "secure": 0, "value": 0 }, "http_header": { "name": 0, "value": 0 }, "http_request": { "args": 0, "body_length": 0, "http_headers": "http_header", "http_method": 0, "length": 0, "referrer": 0, "uid": 0, "url": "url", "user_agent": 0, "version": 0, "x_forwarded_for": 0 }, "http_response": { "body_length": 0, "code": 0, "content_type": 0, "http_headers": "http_header", "latency": 0, "length": 0, "message": 0, "status": 0 }, "iam_role": { "account": "account", "name": 0, "policies": "policy", "privileges": 0, "programmatic_credentials": "programmatic_credential", "resources": "resource_details", "session": "session", "uid": 0, "uid_alt": 0, "uid_numeric": 0 }, "identity_activity_metrics": { "first_seen_time": 0, "first_seen_time_dt": 0, "last_authentication_time": 0, "last_authentication_time_dt": 0, "last_seen_time": 0, "last_seen_time_dt": 0, "password_last_used_time": 0, "password_last_used_time_dt": 0, "programmatic_credentials": "programmatic_credential" }, "idp": { "auth_factors": "auth_factor", "domain": 0, "fingerprint": "fingerprint", "has_mfa": 0, "issuer": 0, "name": 0, "protocol_name": 0, "scim": "scim", "sso": "sso", "state": 0, "state_id": 0, "tenant_uid": 0, "uid": 0, "uid_numeric": 0, "url_string": 0 }, "image": { "labels": 0, "name": 0, "path": 0, "tag": 0, "tags": "key_value_object", "uid": 0, "uid_numeric": 0 }, "ja4_fingerprint": { "section_a": 0, "section_b": 0, "section_c": 0, "section_d": 0, "type": 0, "type_id": 0, "value": 0 }, "job": { "bytes_processed": 0, "bytes_written": 0, "cmd_line": 0, "created_time": 0, "created_time_dt": 0, "desc": 0, "file": "file", "job_actions": "job_action", "job_triggers": "job_trigger", "last_run_time": 0, "last_run_time_dt": 0, "name": 0, "next_run_time": 0, "next_run_time_dt": 0, "progress_current": 0, "progress_total": 0, "progress_unit": 0, "progress_unit_id": 0, "queue_name": 0, "run_state": 0, "run_state_id": 0, "throughput": 0, "type": 0, "type_id": 0, "uid": 0, "user": "user" }, "job_action": { "cmd_line": 0, "com_class_uuid": 0, "file": "file", "properties": "key_value_object", "type": 0, "type_id": 0, "working_directory": 0 }, "job_trigger": { "event_codes": 0, "last_run_time": 0, "last_run_time_dt": 0, "log_sources": 0, "next_run_time": 0, "next_run_time_dt": 0, "properties": "key_value_object", "type": 0, "type_id": 0, "user": "user" }, "kb_article": { "avg_timespan": "timespan", "bulletin": 0, "classification": 0, "created_time": 0, "created_time_dt": 0, "install_state": 0, "install_state_id": 0, "is_superseded": 0, "os": "os", "product": "product", "severity": 0, "size": 0, "src_url": 0, "title": 0, "uid": 0 }, "kernel": { "is_system": 0, "name": 0, "path": 0, "system_call": 0, "type": 0, "type_id": 0 }, "kernel_driver": { "file": "file" }, "key_value_object": { "name": 0, "value": 0, "values": 0 }, "keyboard_info": { "function_keys": 0, "ime": 0, "keyboard_layout": 0, "keyboard_subtype": 0, "keyboard_type": 0 }, "kill_chain_phase": { "phase": 0, "phase_id": 0 }, "ldap_person": { "cost_center": 0, "created_time": 0, "created_time_dt": 0, "deleted_time": 0, "deleted_time_dt": 0, "department": 0, "display_name": 0, "email_addrs": 0, "employee_uid": 0, "given_name": 0, "hire_time": 0, "hire_time_dt": 0, "job_title": 0, "labels": 0, "last_login_time": 0, "last_login_time_dt": 0, "ldap_cn": 0, "ldap_dn": 0, "leave_time": 0, "leave_time_dt": 0, "location": "location", "manager": "user", "modified_time": 0, "modified_time_dt": 0, "office_location": 0, "phone_number": 0, "surname": 0, "tags": "key_value_object" }, "load_balancer": { "classification": 0, "code": 0, "dst_endpoint": "network_endpoint", "endpoint_connections": "endpoint_connection", "error_message": 0, "ip": 0, "message": 0, "metrics": "metric", "name": 0, "status_detail": 0, "uid": 0, "uid_numeric": 0 }, "location": { "aerial_height": 0, "city": 0, "continent": 0, "continent_code": 0, "coordinates": 0, "country": 0, "country_name": 0, "desc": 0, "geodetic_altitude": 0, "geodetic_vertical_accuracy": 0, "geohash": 0, "horizontal_accuracy": 0, "is_on_premises": 0, "isp": 0, "lat": 0, "long": 0, "physical_site": "physical_site", "postal_code": 0, "pressure_altitude": 0, "provider": 0, "region": 0 }, "logger": { "device": "device", "event_uid": 0, "is_truncated": 0, "log_facility": 0, "log_facility_id": 0, "log_format": 0, "log_level": 0, "log_name": 0, "log_provider": 0, "log_version": 0, "logged_time": 0, "logged_time_dt": 0, "name": 0, "product": "product", "received_time": 0, "received_time_dt": 0, "transmit_time": 0, "transmit_time_dt": 0, "uid": 0, "uid_numeric": 0, "untruncated_size": 0, "version": 0 }, "long_string": { "is_truncated": 0, "untruncated_size": 0, "value": 0 }, "malware": { "classification_ids": 0, "classifications": 0, "cves": "cve", "files": "file", "name": 0, "num_infected": 0, "path": 0, "provider": 0, "severity": 0, "severity_id": 0, "uid": 0, "uid_numeric": 0 }, "malware_scan_info": { "end_time": 0, "end_time_dt": 0, "name": 0, "num_files": 0, "num_infected": 0, "num_volumes": 0, "size": 0, "start_time": 0, "start_time_dt": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "unique_malware_count": 0 }, "managed_entity": { "data": 1, "device": "device", "email": "email", "group": "group", "location": "location", "name": 0, "org": "organization", "policy": "policy", "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "user": "user", "version": 0 }, "message_context": { "ai_role": 0, "ai_role_id": 0, "application": "application", "completion_tokens": 0, "name": 0, "prompt_text": 0, "prompt_tokens": 0, "response_text": 0, "service": "service", "total_tokens": 0, "uid": 0, "uid_numeric": 0 }, "metadata": { "correlation_uid": 0, "data_classification": "data_classification", "data_classifications": "data_classification", "debug": 0, "event_code": 0, "extension": "extension", "extensions": "extension", "is_truncated": 0, "labels": 0, "log_facility": 0, "log_facility_id": 0, "log_format": 0, "log_level": 0, "log_name": 0, "log_provider": 0, "log_source": 0, "log_version": 0, "logged_time": 0, "logged_time_dt": 0, "loggers": "logger", "modified_time": 0, "modified_time_dt": 0, "original_event_uid": 0, "original_time": 0, "processed_time": 0, "processed_time_dt": 0, "product": "product", "profiles": 0, "received_time": 0, "received_time_dt": 0, "reporter": "reporter", "sequence": 0, "source": 0, "tags": "key_value_object", "tenant_uid": 0, "total_queued_duration": "timespan", "transformation_info_list": "transformation_info", "transmit_time": 0, "transmit_time_dt": 0, "type": 0, "uid": 0, "untruncated_size": 0, "version": 0 }, "metric": { "name": 0, "value": 0 }, "mitigation": { "countermeasures": "d3fend", "name": 0, "src_url": 0, "uid": 0, "uid_numeric": 0 }, "module": { "base_address": 0, "file": "file", "function_invocation": "function_invocation", "function_name": 0, "load_type": 0, "load_type_id": 0, "start_address": 0, "type": 0 }, "network_connection_info": { "boundary": 0, "boundary_id": 0, "community_uid": 0, "direction": 0, "direction_id": 0, "flag_history": 0, "icmp_code": 0, "icmp_type": 0, "icmp_uid": 0, "protocol_name": 0, "protocol_num": 0, "protocol_ver": 0, "protocol_ver_id": 0, "session": "session", "tcp_flags": 0, "uid": 0 }, "network_endpoint": { "agent_list": "agent", "autonomous_system": "autonomous_system", "container": "container", "domain": 0, "fingerprints": "fingerprint", "hostname": 0, "hw_info": "device_hw_info", "instance_uid": 0, "interface_name": 0, "interface_uid": 0, "intermediate_ips": 0, "ip": 0, "isp": 0, "isp_org": 0, "location": "location", "mac": 0, "mac_vendor": 0, "name": 0, "namespace_pid": 0, "network_scope": 0, "network_scope_id": 0, "os": "os", "owner": "user", "pool": "group", "port": 0, "proxy_endpoint": "network_proxy", "subnet_uid": 0, "svc_name": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "vlan_uid": 0, "vpc_uid": 0, "wifi": "wifi", "zone": 0 }, "network_interface": { "hostname": 0, "ip": 0, "mac": 0, "name": 0, "namespace": 0, "open_ports": "port_info", "subnet_prefix": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "wifi": "wifi" }, "network_proxy": { "agent_list": "agent", "autonomous_system": "autonomous_system", "container": "container", "domain": 0, "fingerprints": "fingerprint", "hostname": 0, "hw_info": "device_hw_info", "instance_uid": 0, "interface_name": 0, "interface_uid": 0, "intermediate_ips": 0, "ip": 0, "isp": 0, "isp_org": 0, "location": "location", "mac": 0, "mac_vendor": 0, "name": 0, "namespace_pid": 0, "network_scope": 0, "network_scope_id": 0, "os": "os", "owner": "user", "pool": "group", "port": 0, "proxy_endpoint": "network_proxy", "subnet_uid": 0, "svc_name": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "vlan_uid": 0, "vpc_uid": 0, "wifi": "wifi", "zone": 0 }, "network_traffic": { "bytes": 0, "bytes_in": 0, "bytes_missed": 0, "bytes_out": 0, "chunks": 0, "chunks_in": 0, "chunks_out": 0, "data_bytes": 0, "data_bytes_in": 0, "data_bytes_out": 0, "end_time": 0, "end_time_dt": 0, "packets": 0, "packets_in": 0, "packets_out": 0, "start_time": 0, "start_time_dt": 0, "timespan": "timespan" }, "node": { "data": 1, "desc": 0, "labels": 0, "name": 0, "type": 0, "uid": 0 }, "note": { "comment": 0, "created_time": 0, "created_time_dt": 0, "modified_time": 0, "modified_time_dt": 0, "owner": "user", "title": 0, "uid": 0 }, "observable": { "event_uid": 0, "name": 0, "reputation": "reputation", "type": 0, "type_id": 0, "type_uid": 0, "value": 0 }, "observation": { "count": 0, "timespan": "timespan", "value": 0 }, "occurrence_details": { "cell_name": 0, "column_name": 0, "column_number": 0, "end_line": 0, "json_path": 0, "page_number": 0, "record_index_in_array": 0, "row_number": 0, "start_line": 0 }, "organization": { "name": 0, "ou_name": 0, "ou_uid": 0, "uid": 0, "uid_numeric": 0 }, "os": { "build": 0, "country": 0, "cpe_name": 0, "cpu_bits": 0, "edition": 0, "kernel_release": 0, "lang": 0, "name": 0, "sp_name": 0, "sp_ver": 0, "type": 0, "type_id": 0, "version": 0 }, "osint": { "answers": "dns_answer", "attacks": "attack", "autonomous_system": "autonomous_system", "campaign": "campaign", "category": 0, "comment": 0, "confidence": 0, "confidence_id": 0, "created_time": 0, "created_time_dt": 0, "creator": "user", "desc": 0, "detection_pattern": 0, "detection_pattern_type": 0, "detection_pattern_type_id": 0, "email": "email", "email_auth": "email_auth", "expiration_time": 0, "expiration_time_dt": 0, "external_uid": 0, "file": "file", "intrusion_sets": 0, "kill_chain": "kill_chain_phase", "labels": 0, "location": "location", "malware": "malware", "modified_time": 0, "modified_time_dt": 0, "name": 0, "references": 0, "related_analytics": "analytic", "reputation": "reputation", "risk_score": 0, "script": "script", "severity": 0, "severity_id": 0, "signatures": "digital_signature", "src_url": 0, "subdomains": 0, "subnet": 0, "threat_actor": "threat_actor", "tlp": 0, "type": 0, "type_id": 0, "uid": 0, "uploaded_time": 0, "uploaded_time_dt": 0, "value": 0, "vendor_name": 0, "vulnerabilities": "vulnerability", "whois": "whois" }, "package": { "architecture": 0, "cpe_name": 0, "epoch": 0, "hash": "fingerprint", "license": 0, "license_url": 0, "name": 0, "package_manager": 0, "package_manager_url": 0, "purl": 0, "release": 0, "src_url": 0, "type": 0, "type_id": 0, "uid": 0, "vendor_name": 0, "version": 0 }, "packet": { "encoding": 0, "encoding_id": 0, "end_offset": 0, "format": 0, "format_id": 0, "sequence_number": 0, "source": 0, "source_id": 0, "start_offset": 0, "value": 0 }, "parameter": { "name": 0, "post_value": 0, "pre_value": 0 }, "peripheral_device": { "class": 0, "model": 0, "name": 0, "serial_number": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0, "vendor_id_list": 0, "vendor_name": 0 }, "permission_analysis_result": { "analyzed_privileges_count": 0, "condition_keys": "key_value_object", "granted_privileges": 0, "policy": "policy", "service_privilege_analysis_list": "service_privilege_analysis", "total_potential_attacks_count": 0, "unused_privileges_count": 0, "unused_services_count": 0 }, "physical_site": { "building": 0, "floor": 0, "name": 0, "site_zone": "site_zone", "uid": 0, "uid_numeric": 0 }, "policy": { "data": 1, "desc": 0, "group": "group", "is_applied": 0, "name": 0, "type": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "port_info": { "port": 0, "protocol_name": 0, "protocol_num": 0 }, "prev_event": { "fingerprint": "fingerprint", "type_uid": 0, "uid": 0 }, "privilege_attack_info": { "attack": "attack", "privilege_info_list": "privilege_info" }, "privilege_info": { "is_unused": 0, "last_used_time": 0, "last_used_time_dt": 0, "name": 0, "type": 0, "type_id": 0 }, "process": { "ai_agent": "ai_agent", "ancestry": "process_entity", "auid": 0, "call_stack": 0, "cmd_line": 0, "container": "container", "cpid": 0, "created_time": 0, "created_time_dt": 0, "egid": 0, "environment_variables": "environment_variable", "euid": 0, "file": "file", "group": "group", "hosted_ai_agent_list": "ai_agent", "hosted_services": "win/win_service", "integrity": 0, "integrity_id": 0, "lineage": 0, "loaded_modules": 0, "name": 0, "namespace_pid": 0, "parent_process": "process", "path": 0, "pid": 0, "ptid": 0, "sandbox": 0, "session": "session", "terminated_time": 0, "terminated_time_dt": 0, "tid": 0, "token_elevation_type": 0, "token_elevation_type_id": 0, "uid": 0, "uid_numeric": 0, "user": "user", "working_directory": 0, "xattributes": 1 }, "process_entity": { "cmd_line": 0, "cpid": 0, "created_time": 0, "created_time_dt": 0, "name": 0, "path": 0, "pid": 0, "uid": 0, "uid_numeric": 0 }, "product": { "cpe_name": 0, "data_classification": "data_classification", "data_classifications": "data_classification", "feature": "feature", "lang": 0, "name": 0, "path": 0, "uid": 0, "uid_numeric": 0, "url_string": 0, "vendor_name": 0, "version": 0 }, "programmatic_credential": { "last_used_time": 0, "last_used_time_dt": 0, "type": 0, "uid": 0 }, "query_evidence": { "connection_info": "network_connection_info", "file": "file", "folder": "file", "group": "group", "job": "job", "kernel": "kernel", "module": "module", "network_interfaces": "network_interface", "peripheral_device": "peripheral_device", "process": "process", "query_type": 0, "query_type_id": 0, "reg_key": "win/reg_key", "reg_value": "win/reg_value", "service": "service", "session": "session", "startup_item": "startup_item", "state": 0, "tcp_state_id": 0, "user": "user", "users": "user" }, "query_info": { "bytes": 0, "data": 1, "name": 0, "query_string": 0, "query_time": 0, "query_time_dt": 0, "uid": 0, "uid_numeric": 0 }, "related_event": { "attacks": "attack", "count": 0, "created_time": 0, "created_time_dt": 0, "desc": 0, "finding_info": "finding_info", "first_seen_time": 0, "first_seen_time_dt": 0, "kill_chain": "kill_chain_phase", "last_seen_time": 0, "last_seen_time_dt": 0, "modified_time": 0, "modified_time_dt": 0, "observables": "observable", "product": "product", "product_uid": 0, "raw_data": 0, "risk_details": 0, "risk_level": 0, "risk_level_id": 0, "risk_score": 0, "severity": 0, "severity_id": 0, "status": 0, "tags": "key_value_object", "title": 0, "traits": "trait", "type": 0, "type_id": 0, "type_name": 0, "type_uid": 0, "uid": 0 }, "remediation": { "cis_controls": "cis_control", "desc": 0, "kb_article_list": "kb_article", "kb_articles": 0, "references": 0 }, "reporter": { "hostname": 0, "ip": 0, "name": 0, "org": "organization", "uid": 0, "uid_numeric": 0 }, "reputation": { "base_score": 0, "provider": 0, "score": 0, "score_id": 0 }, "request": { "containers": "container", "data": 1, "flags": 0, "uid": 0 }, "resource_details": { "agent_list": "agent", "cloud_partition": 0, "created_time": 0, "created_time_dt": 0, "criticality": 0, "criticality_id": 0, "data": 1, "data_classification": "data_classification", "data_classifications": "data_classification", "device": "device", "group": "group", "hostname": 0, "ip": 0, "is_backed_up": 0, "labels": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "namespace": 0, "owner": "user", "provider": 0, "region": 0, "resource_relationship": "graph", "role": 0, "role_id": 0, "tags": "key_value_object", "type": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0, "user": "user", "version": 0, "zone": 0 }, "response": { "code": 0, "containers": "container", "data": 1, "error": 0, "error_message": 0, "flags": 0, "message": 0 }, "rpc_interface": { "ack_reason": 0, "ack_result": 0, "uuid": 0, "version": 0 }, "rule": { "category": 0, "desc": 0, "name": 0, "type": 0, "uid": 0, "uid_numeric": 0, "version": 0 }, "san": { "name": 0, "type": 0 }, "sbom": { "created_time": 0, "created_time_dt": 0, "package": "package", "product": "product", "software_components": "software_component", "type": 0, "type_id": 0, "uid": 0, "version": 0 }, "scan": { "name": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0 }, "scim": { "auth_protocol": 0, "auth_protocol_id": 0, "created_time": 0, "created_time_dt": 0, "error_message": 0, "is_group_provisioning_enabled": 0, "is_user_provisioning_enabled": 0, "last_run_time": 0, "last_run_time_dt": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "protocol_name": 0, "rate_limit": 0, "scim_group_schema": 1, "scim_user_schema": 1, "state": 0, "state_id": 0, "uid": 0, "uid_alt": 0, "url_string": 0, "vendor_name": 0, "version": 0 }, "script": { "file": "file", "hashes": "fingerprint", "name": 0, "parent_uid": 0, "script_content": "long_string", "type": 0, "type_id": 0, "uid": 0 }, "security_state": { "state": 0, "state_id": 0 }, "sensor_info": { "name": 0, "sensor_layer": 0, "sensor_layer_id": 0, "uid": 0, "uid_numeric": 0 }, "service": { "labels": 0, "name": 0, "tags": "key_value_object", "uid": 0, "uid_numeric": 0, "version": 0 }, "service_privilege_analysis": { "all_privileges_unused": 0, "analyzed_privileges_count": 0, "execute_count": 0, "last_used_time": 0, "last_used_time_dt": 0, "name": 0, "privilege_attack_info_list": "privilege_attack_info", "read_count": 0, "unused_privileges_count": 0, "write_count": 0 }, "session": { "count": 0, "created_time": 0, "created_time_dt": 0, "credential_uid": 0, "expiration_reason": 0, "expiration_time": 0, "expiration_time_dt": 0, "is_elevated": 0, "is_mfa": 0, "is_remote": 0, "is_vpn": 0, "issuer": 0, "terminal": 0, "uid": 0, "uid_alt": 0, "uuid": 0 }, "site_zone": { "is_armed": 0, "name": 0, "type": 0, "type_id": 0, "uid": 0, "uid_numeric": 0 }, "software_component": { "author": 0, "hash": "fingerprint", "license": 0, "name": 0, "purl": 0, "related_component": 0, "relationship": 0, "relationship_id": 0, "type": 0, "type_id": 0, "version": 0 }, "span": { "duration": 0, "end_time": 0, "end_time_dt": 0, "message": 0, "operation": 0, "parent_uid": 0, "service": "service", "start_time": 0, "start_time_dt": 0, "status_code": 0, "uid": 0 }, "sso": { "auth_protocol": 0, "auth_protocol_id": 0, "certificate": "certificate", "created_time": 0, "created_time_dt": 0, "duration_mins": 0, "idle_timeout": 0, "login_endpoint": 0, "logout_endpoint": 0, "metadata_endpoint": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "protocol_name": 0, "scopes": 0, "uid": 0, "vendor_name": 0 }, "startup_item": { "driver": "kernel_driver", "job": "job", "name": 0, "process": "process", "run_mode_ids": 0, "run_modes": 0, "run_state": 0, "run_state_id": 0, "start_type": 0, "start_type_id": 0, "type": 0, "type_id": 0, "win_service": "win/win_service" }, "sub_technique": { "name": 0, "src_url": 0, "uid": 0, "uid_numeric": 0 }, "table": { "created_time": 0, "created_time_dt": 0, "desc": 0, "groups": "group", "modified_time": 0, "modified_time_dt": 0, "name": 0, "size": 0, "uid": 0, "uid_numeric": 0 }, "tactic": { "name": 0, "src_url": 0, "uid": 0, "uid_numeric": 0 }, "technique": { "name": 0, "src_url": 0, "uid": 0, "uid_numeric": 0 }, "threat_actor": { "name": 0, "type": 0, "type_id": 0 }, "ticket": { "src_url": 0, "status": 0, "status_details": 0, "status_id": 0, "title": 0, "type": 0, "type_id": 0, "uid": 0 }, "timespan": { "duration": 0, "duration_days": 0, "duration_hours": 0, "duration_mins": 0, "duration_months": 0, "duration_secs": 0, "duration_weeks": 0, "duration_years": 0, "end_time": 0, "end_time_dt": 0, "start_time": 0, "start_time_dt": 0, "type": 0, "type_id": 0 }, "tls": { "alert": 0, "certificate": "certificate", "certificate_chain": 0, "cipher": 0, "client_ciphers": 0, "extension_list": "tls_extension", "handshake_dur": 0, "ja3_hash": "fingerprint", "ja3s_hash": "fingerprint", "key_length": 0, "sans": "san", "server_ciphers": 0, "sni": 0, "tls_extension_list": "tls_extension", "version": 0 }, "tls_extension": { "data": 1, "type": 0, "type_id": 0 }, "token": { "created_time": 0, "created_time_dt": 0, "expiration_time": 0, "expiration_time_dt": 0, "is_renewable": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "tenant_uid": 0, "type": 0, "type_id": 0, "uid": 0, "zone": 0 }, "trace": { "duration": 0, "end_time": 0, "end_time_dt": 0, "flags": 0, "service": "service", "span": "span", "start_time": 0, "start_time_dt": 0, "uid": 0 }, "trait": { "category": 0, "desc": 0, "name": 0, "type": 0, "uid": 0, "uid_numeric": 0, "values": 0 }, "transformation_info": { "lang": 0, "name": 0, "product": "product", "time": 0, "time_dt": 0, "uid": 0, "uid_numeric": 0, "url_string": 0 }, "tsig": { "algorithm": 0, "error": 0, "error_id": 0, "key_name": 0 }, "unmanned_aerial_system": { "hw_info": "device_hw_info", "location": "location", "model": 0, "name": 0, "serial_number": 0, "speed": 0, "speed_accuracy": 0, "track_direction": 0, "type": 0, "type_id": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0, "uuid": 0, "vertical_speed": 0 }, "unmanned_system_operating_area": { "aerial_height": 0, "altitude_ceiling": 0, "altitude_floor": 0, "city": 0, "continent": 0, "coordinates": 0, "count": 0, "country": 0, "desc": 0, "end_time": 0, "end_time_dt": 0, "geodetic_altitude": 0, "geodetic_vertical_accuracy": 0, "geohash": 0, "horizontal_accuracy": 0, "is_on_premises": 0, "isp": 0, "lat": 0, "locations": "location", "long": 0, "physical_site": "physical_site", "postal_code": 0, "pressure_altitude": 0, "provider": 0, "radius": 0, "region": 0, "start_time": 0, "start_time_dt": 0, "type": 0, "type_id": 0 }, "url": { "categories": 0, "category_ids": 0, "domain": 0, "hostname": 0, "path": 0, "port": 0, "query_string": 0, "resource_type": 0, "scheme": 0, "subdomain": 0, "url_string": 0 }, "user": { "account": "account", "credential_uid": 0, "display_name": 0, "domain": 0, "email_addr": 0, "forward_addr": 0, "full_name": 0, "groups": "group", "has_mfa": 0, "ldap_person": "ldap_person", "name": 0, "org": "organization", "phone_number": 0, "programmatic_credentials": "programmatic_credential", "risk_level": 0, "risk_level_id": 0, "risk_score": 0, "type": 0, "type_id": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0 }, "vendor_attributes": { "severity": 0, "severity_id": 0 }, "vulnerability": { "advisory": "advisory", "affected_code": "affected_code", "affected_packages": "affected_package", "category": 0, "cve": "cve", "cwe": "cwe", "dependency_chain": 0, "desc": 0, "exploit_last_seen_time": 0, "exploit_last_seen_time_dt": 0, "exploit_ref_url": 0, "exploit_requirement": 0, "exploit_type": 0, "first_seen_time": 0, "first_seen_time_dt": 0, "fix_available": 0, "fix_coverage": 0, "fix_coverage_id": 0, "is_exploit_available": 0, "is_fix_available": 0, "kb_article_list": "kb_article", "kb_articles": 0, "last_seen_time": 0, "last_seen_time_dt": 0, "packages": "package", "references": 0, "related_vulnerabilities": 0, "remediation": "remediation", "severity": 0, "title": 0, "vendor_name": 0 }, "web_resource": { "created_time": 0, "created_time_dt": 0, "data": 1, "data_classification": "data_classification", "data_classifications": "data_classification", "desc": 0, "labels": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "tags": "key_value_object", "type": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0, "url_string": 0 }, "whois": { "autonomous_system": "autonomous_system", "created_time": 0, "created_time_dt": 0, "dnssec_status": 0, "dnssec_status_id": 0, "domain": 0, "domain_contacts": "domain_contact", "email_addr": 0, "isp": 0, "isp_org": 0, "last_seen_time": 0, "last_seen_time_dt": 0, "name_servers": 0, "phone_number": 0, "registrar": 0, "status": 0, "subdomains": 0, "subnet": 0 }, "wifi": { "access_point_status": 0, "access_point_status_id": 0, "band": 0, "band_id": 0, "bssid": 0, "channel_number": 0, "cipher": 0, "data_rate": 0, "is_access_point_on_wired_network": 0, "noise_floor": 0, "rssi": 0, "security_protocol": 0, "security_protocol_id": 0, "signal_noise_ratio": 0, "signal_strength": 0, "ssid": 0, "standard": 0 }, "win/reg_key": { "is_system": 0, "modified_time": 0, "modified_time_dt": 0, "path": 0, "security_descriptor": 0 }, "win/reg_value": { "data": 1, "is_default": 0, "is_system": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "path": 0, "reg_binary_data": 0, "reg_integer_data": 0, "reg_string_data": 0, "reg_string_list_data": 0, "type": 0, "type_id": 0 }, "win/win_resource": { "created_time": 0, "created_time_dt": 0, "data": 1, "data_classification": "data_classification", "data_classifications": "data_classification", "details": 0, "labels": 0, "modified_time": 0, "modified_time_dt": 0, "name": 0, "svc_name": 0, "tags": "key_value_object", "type": 0, "type_id": 0, "uid": 0, "uid_alt": 0, "uid_numeric": 0 }, "win/win_service": { "cmd_line": 0, "hosting_process": "process_entity", "labels": 0, "load_order_group": 0, "name": 0, "service_category": 0, "service_category_id": 0, "service_dependencies": 0, "service_dll_file": "file", "service_error_control": 0, "service_error_control_id": 0, "service_file": "file", "service_start_name": 0, "service_start_type": 0, "service_start_type_id": 0, "service_type": 0, "service_type_id": 0, "tags": "key_value_object", "uid": 0, "uid_numeric": 0, "version": 0 } };
+var OCSF_SCHEMA_VERSION = OCSF_1_10_VERSION;
+var OCSF_CATEGORIES = {
+  0: "uncategorized",
+  1: "system",
+  2: "findings",
+  3: "iam",
+  4: "network",
+  5: "discovery",
+  6: "application",
+  7: "remediation",
+  8: "unmanned_systems"
+};
+var NANO_SPOOL_ENVELOPE_FIELDS = /* @__PURE__ */ new Set([
+  "event_time_ms",
+  "ingest_time_ms",
+  "ocsf_version",
+  "source_type_id",
+  "tenant_id",
+  "source_type",
+  "timestamp",
+  "_inserted_at",
+  "id",
+  "time",
+  "time_dt",
+  "raw_event_json"
+]);
+var NANO_SPOOL_DERIVED_FIELDS = /* @__PURE__ */ new Set([
+  "activity",
+  "trace_id",
+  "span_id",
+  "file.hashes.sha256",
+  "file.hashes.sha1",
+  "file.hashes.md5",
+  "file.hashes.sha512",
+  "process.file.hashes.sha256",
+  "process.file.hashes.sha1",
+  "process.file.hashes.md5",
+  "process.file.hashes.sha512",
+  "actor.process.file.hashes.sha256",
+  "actor.process.file.hashes.sha1",
+  "actor.process.file.hashes.md5",
+  "actor.process.file.hashes.sha512",
+  "enrichments.ioc_src_ip_threat_type",
+  "enrichments.ioc_src_ip_malware",
+  "enrichments.ioc_src_ip_confidence",
+  "enrichments.ioc_dest_ip_threat_type",
+  "enrichments.ioc_dest_ip_malware",
+  "enrichments.ioc_dest_ip_confidence",
+  "enrichments.ioc_domain_threat_type",
+  "enrichments.ioc_domain_malware",
+  "enrichments.ioc_domain_confidence",
+  "enrichments.ioc_hash_threat_type",
+  "enrichments.ioc_hash_malware",
+  "enrichments.ioc_hash_confidence",
+  "enrichments.ioc_url_threat_type",
+  "enrichments.ioc_url_malware",
+  "enrichments.ioc_url_confidence",
+  "enrichments.ioc_confidence",
+  "enrichments.ioc_tags",
+  "enrichments.ioc_source",
+  "enrichments.ioc_matched",
+  "enrichments.ioc_type",
+  "enrichments.ioc_value",
+  "enrichments.ioc_feed",
+  "enrichments.ioc_threat_type",
+  "enrichments.custom_ioc_src_ip_threat_type",
+  "enrichments.custom_ioc_src_ip_malware",
+  "enrichments.custom_ioc_src_ip_confidence",
+  "enrichments.custom_ioc_dest_ip_threat_type",
+  "enrichments.custom_ioc_dest_ip_malware",
+  "enrichments.custom_ioc_dest_ip_confidence",
+  "enrichments.custom_ioc_domain_threat_type",
+  "enrichments.custom_ioc_domain_malware",
+  "enrichments.custom_ioc_domain_confidence",
+  "enrichments.custom_ioc_hash_threat_type",
+  "enrichments.custom_ioc_hash_malware",
+  "enrichments.custom_ioc_hash_confidence",
+  "enrichments.custom_ioc_url_threat_type",
+  "enrichments.custom_ioc_url_malware",
+  "enrichments.custom_ioc_url_confidence",
+  "enrichments.custom_src_ip_tags",
+  "enrichments.custom_dest_ip_tags",
+  "enrichments.custom_matched",
+  "enrichments.custom_list"
+]);
+var RBA_SPILL_FIELDS = /* @__PURE__ */ new Set([
+  "risk_score",
+  "raw_risk_score",
+  "risk_entity",
+  "risk_level",
+  "risk_factors"
+]);
+var FINDING_SPILL_FIELDS = /* @__PURE__ */ new Set([
+  "signal_type",
+  "rule_id",
+  "rule_name",
+  "rule_mode",
+  "risk_entity_field",
+  "risk_entity_type",
+  "mitre_tactics",
+  "mitre_techniques"
+]);
+var VENDOR_RISK_ALIASES = /* @__PURE__ */ new Set([
+  "vendor_risk_score",
+  "vendor_risk_level"
+]);
+var PREVALENCE_FIELDS = /* @__PURE__ */ new Set([
+  "hash_prevalence",
+  "domain_prevalence",
+  "hash_first_seen",
+  "domain_first_seen",
+  "host_count",
+  "is_rare",
+  "total_occurrences",
+  "first_seen",
+  "last_seen",
+  "prevalence_file_hash",
+  "prevalence_process_hash",
+  "prevalence_dest_domain",
+  "prevalence_dest_ip",
+  "prevalence_domain",
+  "prevalence_dst_ip",
+  "prevalence_min"
+]);
+var RETIRED_OCSF_FIELDS = {
+  host: ["device.hostname", "src_endpoint.hostname", "dst_endpoint.hostname"],
+  hostname: ["device.hostname", "src_endpoint.hostname", "dst_endpoint.hostname"],
+  src: ["src_endpoint.ip", "src_endpoint.hostname"],
+  dest: ["dst_endpoint.ip", "dst_endpoint.hostname"],
+  dest_domain: ["query.hostname", "http_request.url.hostname", "dst_endpoint.hostname"],
+  app: ["app_name", "metadata.product.name", "api.service.name"],
+  signature: ["finding_info.title", "finding_info.uid", "metadata.event_code"]
+};
+var LEGACY_UDM_TO_OCSF = {
+  src_ip: ["src_endpoint.ip"],
+  dest_ip: ["dst_endpoint.ip"],
+  dst_ip: ["dst_endpoint.ip"],
+  src_port: ["src_endpoint.port"],
+  dest_port: ["dst_endpoint.port"],
+  dst_port: ["dst_endpoint.port"],
+  src_host: ["device.hostname", "src_endpoint.hostname"],
+  dvc: ["device.hostname"],
+  dest_host: ["dst_endpoint.hostname"],
+  dst_host: ["dst_endpoint.hostname"],
+  user: ["actor.user.name", "user.name"],
+  src_user: ["actor.user.name", "user.name"],
+  username: ["actor.user.name", "user.name"],
+  dest_user: ["user.name"],
+  target_user: ["user.name"],
+  command_line: ["process.cmd_line"],
+  cmd_line: ["process.cmd_line"],
+  cmdline: ["process.cmd_line"],
+  process_name: ["process.name"],
+  process_id: ["process.pid"],
+  pid: ["process.pid"],
+  process_path: ["process.file.path"],
+  process_guid: ["process.uid"],
+  parent_process_name: ["process.parent_process.name"],
+  parent_process_id: ["process.parent_process.pid"],
+  ppid: ["process.parent_process.pid"],
+  parent_command_line: ["process.parent_process.cmd_line"],
+  file_path: ["file.path"],
+  file_name: ["file.name"],
+  url: ["http_request.url.url_string"],
+  uri_path: ["http_request.url.path"],
+  url_path: ["http_request.url.path"],
+  url_domain: ["http_request.url.hostname"],
+  http_host: ["http_request.url.hostname"],
+  http_method: ["http_request.http_method"],
+  http_user_agent: ["http_request.user_agent"],
+  user_agent: ["http_request.user_agent"],
+  http_status: ["http_response.code"],
+  dns_query: ["query.hostname"],
+  domain: ["query.hostname", "http_request.url.hostname"],
+  protocol: ["connection_info.protocol_name"],
+  bytes_in: ["traffic.bytes_in"],
+  bytes_out: ["traffic.bytes_out"],
+  packets_in: ["traffic.packets_in"],
+  packets_out: ["traffic.packets_out"],
+  sourcetype: ["metadata.log_source", "source_type"],
+  _raw: ["raw_data"],
+  event_id: ["metadata.event_code", "class_uid"],
+  auth_result: ["status_id", "status"]
+};
+var NPL_KEYWORDS = /* @__PURE__ */ new Set([
+  "and",
+  "or",
+  "not",
+  "in",
+  "like",
+  "contains",
+  "startswith",
+  "endswith",
+  "matches",
+  "true",
+  "false",
+  "null",
+  "dataset"
+]);
+var NPL_COMMAND_PARAMS = /* @__PURE__ */ new Set([
+  "enrich",
+  "window",
+  "current",
+  "span",
+  "limit",
+  "as",
+  "field",
+  "mode",
+  "score",
+  "entity",
+  "factor",
+  "weight",
+  "maxspan",
+  "maxevents",
+  "keeplast",
+  "case_insensitive",
+  "threshold",
+  "method",
+  "hop",
+  "parent",
+  "child",
+  "label",
+  "detail",
+  "prevalence",
+  "process",
+  "web",
+  "root",
+  "max_age",
+  "by",
+  "value",
+  "count",
+  "output",
+  "dataset",
+  "type",
+  "on",
+  "left",
+  "right"
+]);
+var MAX_OCSF_PATH_DEPTH = 16;
+function isEnrichmentField(lower) {
+  return lower.startsWith("enriched_") || lower.startsWith("ioc_") || lower.startsWith("custom_") || lower.startsWith("prevalence_") || PREVALENCE_FIELDS.has(lower);
+}
+function walkOcsf110(segments) {
+  if (segments.length === 0 || segments.length > MAX_OCSF_PATH_DEPTH) {
+    return 0;
+  }
+  let level = OCSF_1_10_TOP;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (!Object.hasOwn(level, seg)) {
+      return i;
+    }
+    const spec = level[seg];
+    const isLast = i + 1 === segments.length;
+    if (spec === 1) {
+      return null;
+    }
+    if (typeof spec === "string") {
+      if (isLast) {
+        return null;
+      }
+      const next = OCSF_1_10_OBJECTS[spec];
+      if (!next) {
+        return i;
+      }
+      level = next;
+      continue;
+    }
+    return isLast ? null : i + 1;
+  }
+  return segments.length;
+}
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const prev = new Array(b.length + 1);
+  const curr = new Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(
+        prev[j] + 1,
+        curr[j - 1] + 1,
+        prev[j - 1] + cost
+      );
+    }
+    for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+  }
+  return prev[b.length];
+}
+function suggestAtSegment(segments, failAt) {
+  let level = OCSF_1_10_TOP;
+  for (let i = 0; i < failAt && i < segments.length; i++) {
+    const spec = level[segments[i]];
+    if (typeof spec !== "string") return [];
+    const next = OCSF_1_10_OBJECTS[spec];
+    if (!next) return [];
+    level = next;
+  }
+  const badSeg = segments[failAt];
+  if (!badSeg || badSeg.length > 64) return [];
+  const prefix = segments.slice(0, failAt).join(".");
+  const maxDist = badSeg.length <= 4 ? 1 : badSeg.length <= 8 ? 2 : 3;
+  const scored = [];
+  for (const key of Object.keys(level)) {
+    const dist = levenshtein(badSeg.toLowerCase(), key.toLowerCase());
+    if (dist <= maxDist || key.includes(badSeg) || badSeg.includes(key)) {
+      scored.push({ name: prefix ? `${prefix}.${key}` : key, dist });
+    }
+  }
+  scored.sort((a, b) => a.dist - b.dist || a.name.localeCompare(b.name));
+  return scored.slice(0, 4).map((s) => s.name);
+}
+function lookupOcsfField(fieldPath) {
+  const trimmed = fieldPath.trim();
+  if (!trimmed) {
+    return { known: false, version: OCSF_SCHEMA_VERSION };
+  }
+  const lower = trimmed.toLowerCase();
+  if (Object.hasOwn(RETIRED_OCSF_FIELDS, lower)) {
+    return {
+      known: false,
+      version: OCSF_SCHEMA_VERSION,
+      retiredReplacements: RETIRED_OCSF_FIELDS[lower]
+    };
+  }
+  if (Object.hasOwn(LEGACY_UDM_TO_OCSF, lower)) {
+    return {
+      known: false,
+      version: OCSF_SCHEMA_VERSION,
+      legacyReplacements: LEGACY_UDM_TO_OCSF[lower]
+    };
+  }
+  if (lower.startsWith("ext.") && lower.length > 4) {
+    return {
+      known: false,
+      version: OCSF_SCHEMA_VERSION,
+      legacyReplacements: [`unmapped.${trimmed.slice(4)}`]
+    };
+  }
+  if (NANO_SPOOL_ENVELOPE_FIELDS.has(lower) || NANO_SPOOL_DERIVED_FIELDS.has(lower) || RBA_SPILL_FIELDS.has(lower) || FINDING_SPILL_FIELDS.has(lower) || VENDOR_RISK_ALIASES.has(lower) || isEnrichmentField(lower)) {
+    return { known: true, version: OCSF_SCHEMA_VERSION };
+  }
+  if (lower.startsWith("unmapped.") && lower.length > "unmapped.".length) {
+    return { known: true, version: OCSF_SCHEMA_VERSION };
+  }
+  if (lower.startsWith("event.")) {
+    let rest = trimmed;
+    while (rest.toLowerCase().startsWith("event.")) {
+      rest = rest.slice("event.".length);
+    }
+    if (rest.length === 0) {
+      return { known: false, version: OCSF_SCHEMA_VERSION };
+    }
+    return lookupOcsfField(rest);
+  }
+  const segments = trimmed.split(".");
+  if (segments.some((s) => s.length === 0)) {
+    return { known: false, version: OCSF_SCHEMA_VERSION };
+  }
+  const failAt = walkOcsf110(segments);
+  if (failAt === null) {
+    return { known: true, version: OCSF_SCHEMA_VERSION };
+  }
+  const suggestions = suggestAtSegment(segments, failAt);
+  return {
+    known: false,
+    version: OCSF_SCHEMA_VERSION,
+    suggestions: suggestions.length > 0 ? suggestions : void 0
+  };
+}
+function isKnownOcsfClassUid(classUid) {
+  return Object.hasOwn(OCSF_1_10_CLASSES, classUid);
+}
+function isKnownOcsfCategoryUid(categoryUid) {
+  return Object.hasOwn(OCSF_CATEGORIES, categoryUid);
+}
+var REGEX_PRECEDING_KEYWORDS = /* @__PURE__ */ new Set([
+  "MATCHES",
+  "LIKE",
+  "NOT",
+  "AND",
+  "OR",
+  "WHERE",
+  "SEARCH"
+]);
+function isRegexStartPosition(query, slashIndex) {
+  let j = slashIndex - 1;
+  while (j >= 0 && /\s/.test(query[j])) {
+    j--;
+  }
+  if (j < 0) return true;
+  const prev = query[j];
+  if (prev === "=" || prev === "~" || prev === "(" || prev === "," || prev === "!") {
+    return true;
+  }
+  if (/[A-Za-z0-9_]/.test(prev)) {
+    let wStart = j;
+    while (wStart > 0 && /[A-Za-z0-9_]/.test(query[wStart - 1])) {
+      wStart--;
+    }
+    if (wStart > 0 && query[wStart - 1] === ".") {
+      return false;
+    }
+    const word = query.slice(wStart, j + 1).toUpperCase();
+    return REGEX_PRECEDING_KEYWORDS.has(word);
+  }
+  return false;
+}
+function scanRegexLiteralEnd(query, start) {
+  if (query[start] !== "/") return -1;
+  if (start + 1 >= query.length) return -1;
+  const next = query[start + 1];
+  if (next === "/" || next === "*" || next === "\n" || next === "\r") {
+    return -1;
+  }
+  if (!isRegexStartPosition(query, start)) {
+    return -1;
+  }
+  let inCharClass = false;
+  for (let i = start + 1; i < query.length; i++) {
+    const ch = query[i];
+    if (ch === "\n" || ch === "\r") {
+      return -1;
+    }
+    if (ch === "\\") {
+      if (i + 1 >= query.length || query[i + 1] === "\n" || query[i + 1] === "\r") {
+        return -1;
+      }
+      i++;
+      continue;
+    }
+    if (inCharClass) {
+      if (ch === "]") {
+        inCharClass = false;
+      }
+      continue;
+    }
+    if (ch === "[") {
+      inCharClass = true;
+      continue;
+    }
+    if (ch === "/") {
+      return i;
+    }
+  }
+  return -1;
+}
+function stripQueryComments(query) {
+  let out = "";
+  let i = 0;
+  let quote = null;
+  while (i < query.length) {
+    const ch = query[i];
+    const next = query[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < query.length) {
+        out += next;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === "/") {
+      const atBoundary = i === 0 || /\s/.test(query[i - 1]);
+      if (atBoundary && next === "/") {
+        i += 2;
+        while (i < query.length && query[i] !== "\n") i++;
+        continue;
+      }
+      if (atBoundary && next === "*") {
+        i += 2;
+        while (i < query.length && !(query[i] === "*" && query[i + 1] === "/")) {
+          if (query[i] === "\n") out += "\n";
+          i++;
+        }
+        if (i < query.length) i += 2;
+        continue;
+      }
+      const regexEnd = scanRegexLiteralEnd(query, i);
+      if (regexEnd !== -1) {
+        out += query.slice(i, regexEnd + 1);
+        i = regexEnd + 1;
+        continue;
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+function maskStringLiterals(query) {
+  let out = "";
+  let quote = null;
+  let escaped = false;
+  let i = 0;
+  while (i < query.length) {
+    const ch = query[i];
+    if (quote) {
+      if (escaped) {
+        escaped = false;
+        out += " ";
+      } else if (ch === "\\") {
+        escaped = true;
+        out += " ";
+      } else if (ch === quote) {
+        quote = null;
+        out += ch;
+      } else {
+        out += " ";
+      }
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === "/") {
+      const regexEnd = scanRegexLiteralEnd(query, i);
+      if (regexEnd !== -1) {
+        out += "/" + " ".repeat(regexEnd - i - 1) + "/";
+        i = regexEnd + 1;
+        continue;
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+function splitPipeStages(maskedQuery) {
+  const stages = [];
+  let current = "";
+  let quote = null;
+  let i = 0;
+  while (i < maskedQuery.length) {
+    const ch = maskedQuery[i];
+    if (quote) {
+      current += ch;
+      if (ch === "\\" && i + 1 < maskedQuery.length) {
+        current += maskedQuery[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      i++;
+      continue;
+    }
+    if (ch === "/") {
+      const regexEnd = scanRegexLiteralEnd(maskedQuery, i);
+      if (regexEnd !== -1) {
+        current += maskedQuery.slice(i, regexEnd + 1);
+        i = regexEnd + 1;
+        continue;
+      }
+    }
+    if (ch === "|") {
+      if (maskedQuery[i + 1] === "|") {
+        current += "||";
+        i += 2;
+        continue;
+      }
+      stages.push(current.trim());
+      current = "";
+      i++;
+      continue;
+    }
+    current += ch;
+    i++;
+  }
+  if (current.trim().length > 0 || stages.length === 0) {
+    stages.push(current.trim());
+  }
+  return stages;
+}
+var TIER1_STATEFUL_COMMANDS = /* @__PURE__ */ new Set([
+  "stats",
+  "timechart",
+  "eventstats",
+  "streamstats",
+  "chart",
+  "join",
+  "asofjoin",
+  "top",
+  "rare",
+  "prevalence",
+  "dedup",
+  "sort",
+  "head",
+  "tail",
+  "transaction",
+  "sequence",
+  "lookup"
+]);
+function classifyDetectionTier(query) {
+  const clean = stripQueryComments(query);
+  const masked = maskStringLiterals(clean);
+  const stages = splitPipeStages(masked);
+  for (let i = 1; i < stages.length; i++) {
+    const stage = stages[i];
+    if (!stage) continue;
+    const cmdMatch = stage.match(/^([a-zA-Z_][a-zA-Z0-9_]*)/);
+    if (!cmdMatch) continue;
+    const cmd = cmdMatch[1].toLowerCase();
+    if (TIER1_STATEFUL_COMMANDS.has(cmd)) {
+      return {
+        tier: "tier1_scheduled",
+        statefulCommand: cmd,
+        reason: `Query uses stateful stage '| ${cmd}', which runs on nano/spool's Tier-1 scheduled engine`
+      };
+    }
+  }
+  return {
+    tier: "tier0_realtime",
+    reason: "Stateless single-event filter query \u2014 eligible for nano/spool Tier-0 in-flight real-time evaluation (< 50 ms, zero materialized views)"
+  };
+}
+function extractInlineDataset(query) {
+  const clean = stripQueryComments(query).trim();
+  const match = clean.match(/^dataset\s*=\s*["']?([a-zA-Z0-9_-]+)["']?(?:\s|\||$)/i);
+  return match ? match[1].toLowerCase() : void 0;
+}
+function collectStageDerivedFields(stage, target) {
+  if (!stage) return;
+  if (/^eval\b/i.test(stage)) {
+    const assignRe = /(?:^eval\s+|,\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*=(?!=)/gi;
+    let m;
+    while ((m = assignRe.exec(stage)) !== null) {
+      target.add(m[1].toLowerCase());
+    }
+  }
+  if (/^(?:stats|eventstats|streamstats|timechart|chart|top|rare)\b/i.test(stage)) {
+    const asRe = /\bas\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
+    let m;
+    while ((m = asRe.exec(stage)) !== null) {
+      target.add(m[1].toLowerCase());
+    }
+    if (/\bcount(?:\s*\(\s*\))?(?:\s*,|\s+by\b|\s*$)/i.test(stage)) {
+      target.add("count");
+    }
+    if (/^(?:top|rare)\b/i.test(stage)) {
+      target.add("count");
+      target.add("percent");
+    }
+  }
+  if (/^rename\b/i.test(stage)) {
+    const renameRe = /\bas\s+([a-zA-Z_][a-zA-Z0-9_.]*)/gi;
+    let m;
+    while ((m = renameRe.exec(stage)) !== null) {
+      target.add(m[1].toLowerCase());
+    }
+  }
+  if (/^risk\b/i.test(stage)) {
+    for (const f of RBA_SPILL_FIELDS) target.add(f);
+  }
+  if (/^prevalence\b/i.test(stage)) {
+    for (const f of PREVALENCE_FIELDS) target.add(f);
+  }
+}
+function extractQueryFields(query) {
+  const clean = stripQueryComments(query);
+  const masked = maskStringLiterals(clean);
+  const stages = splitPipeStages(masked);
+  const priorDerived = /* @__PURE__ */ new Set();
+  const fields = [];
+  const addField = (raw) => {
+    const lower = raw.toLowerCase();
+    if (NPL_KEYWORDS.has(lower) || NPL_COMMAND_PARAMS.has(lower) || priorDerived.has(lower)) {
+      return;
+    }
+    if (!fields.includes(raw)) {
+      fields.push(raw);
+    }
+  };
+  const cmpRe = /(?<![.\w])([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*)\s*(?:!=|!~|<=|>=|[=<>~])/g;
+  const kwOpRe = /(?<![.\w(])([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*)\s+(?:CONTAINS|STARTSWITH|ENDSWITH|MATCHES|LIKE|IN)\b/gi;
+  for (let i = 0; i < stages.length; i++) {
+    const stage = stages[i];
+    if (!stage) continue;
+    const cmdMatch = i > 0 ? stage.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\b/) : null;
+    const cmd = cmdMatch ? cmdMatch[1].toLowerCase() : null;
+    const checkPredicates = i === 0 || cmd === "where" || cmd === "search";
+    if (checkPredicates) {
+      let m;
+      cmpRe.lastIndex = 0;
+      while ((m = cmpRe.exec(stage)) !== null) {
+        addField(m[1]);
+      }
+      kwOpRe.lastIndex = 0;
+      while ((m = kwOpRe.exec(stage)) !== null) {
+        addField(m[1]);
+      }
+    }
+    if (cmd && ["stats", "timechart", "eventstats", "streamstats", "chart", "top", "rare"].includes(cmd)) {
+      const byMatch = stage.match(/\bby\s+(.+)$/i);
+      if (byMatch) {
+        const tokens = byMatch[1].split(/[,\s]+/);
+        for (const tok of tokens) {
+          if (!tok || tok.includes("=")) continue;
+          if (/^[a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*$/.test(tok)) {
+            addField(tok);
+          }
+        }
+      }
+    }
+    if (i > 0) {
+      collectStageDerivedFields(stage, priorDerived);
+    }
+  }
+  return fields;
+}
+function extractOcsfNumericFilters(query) {
+  const masked = maskStringLiterals(stripQueryComments(query));
+  const classUids = [];
+  const categoryUids = [];
+  const collect = (field, target) => {
+    const eqRe = new RegExp(`(?<![.\\w])${field}\\s*=\\s*(\\d+)\\b`, "gi");
+    let m;
+    while ((m = eqRe.exec(masked)) !== null) {
+      const n = Number.parseInt(m[1], 10);
+      if (!target.includes(n)) target.push(n);
+    }
+    const inRe = new RegExp(`(?<![.\\w])${field}\\s+IN\\s*\\(([^)]+)\\)`, "gi");
+    while ((m = inRe.exec(masked)) !== null) {
+      for (const part of m[1].split(",")) {
+        const n = Number.parseInt(part.trim(), 10);
+        if (Number.isFinite(n) && !target.includes(n)) target.push(n);
+      }
+    }
+  };
+  collect("class_uid", classUids);
+  collect("category_uid", categoryUids);
+  return { classUids, categoryUids };
+}
 var FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 function parseDetectionFile(content, filePath) {
   const errors = [];
@@ -36870,6 +37633,8 @@ var VALID_DETECTION_MODES = ["real-time", "scheduled"];
 var VALID_CASE_VISIBILITIES = ["public", "group", "private"];
 var VALID_ALERT_MODES = ["grouped", "per_event"];
 var VALID_AUTO_TUNING_MODES = ["off", "proposals", "auto_approve"];
+var VALID_DATASETS = ["logs", "spans", "metrics", "risk"];
+var VALID_PLAYBOOK_MODES = ["none", "specific", "adaptive"];
 var CRON_FIELD = "(\\*|\\*\\/\\d+|\\d+|\\d+-\\d+|[\\d,\\-\\/\\*]+)";
 var CRON_5_FIELD = new RegExp(
   `^${CRON_FIELD}\\s+${CRON_FIELD}\\s+${CRON_FIELD}\\s+${CRON_FIELD}\\s+${CRON_FIELD}$`
@@ -36880,25 +37645,29 @@ var CRON_6_FIELD = new RegExp(
 var LOOKBACK_REGEX = /^(\d+)(s|m|h|d)$/;
 var MITRE_TACTIC_REGEX = /^TA\d{4}$/;
 var MITRE_TECHNIQUE_REGEX = /^T\d{4}(\.\d{3})?$/;
+var OCSF_DETECTION_FINDING_CLASS_UID = 2004;
 function validateDetection(detection) {
   const errors = [];
   const warnings = [];
   const { metadata, query } = detection;
   validateRequired(metadata, errors);
   validateEnums(metadata, errors, warnings);
+  const effectiveDataset = validateDataset(metadata, query, errors);
   validateSchedule(metadata, errors, warnings);
   validateLookback(metadata, errors);
+  validateCooldownAndRisk(metadata, effectiveDataset, errors, warnings);
   validateMitre(metadata, warnings);
   validateAiTriageHints(metadata, warnings);
   validateFolder(metadata, errors);
   validateCaseVisibility(metadata, errors);
   validateAutoTuning(metadata, errors);
-  validateRequires(metadata, warnings);
-  validateQuery(query, errors, warnings);
+  validateRequires(metadata, effectiveDataset, warnings);
+  const tier = validateQuery(query, metadata, effectiveDataset, errors, warnings);
   return {
     valid: errors.length === 0,
     errors,
-    warnings
+    warnings,
+    tier
   };
 }
 function validateRequired(metadata, errors) {
@@ -36967,17 +37736,60 @@ function validateEnums(metadata, errors, warnings) {
   if (metadata.alert_mode === "per_event" && metadata.detection_mode === "real-time") {
     warnings.push({
       field: "alert_mode",
-      message: "per_event alert_mode with real-time detection_mode is redundant \u2014 real-time rules already process events individually",
+      message: "per_event alert_mode with real-time detection_mode is redundant \u2014 Tier-0 real-time rules already evaluate events individually in-flight",
       code: "REDUNDANT_CONFIG"
     });
   }
+  if (metadata.playbook_selector_mode && !VALID_PLAYBOOK_MODES.includes(
+    metadata.playbook_selector_mode
+  )) {
+    errors.push({
+      field: "playbook_selector_mode",
+      message: `Invalid playbook_selector_mode: "${metadata.playbook_selector_mode}". Must be one of: ${VALID_PLAYBOOK_MODES.join(", ")}`,
+      code: "INVALID_ENUM"
+    });
+  }
+  if (metadata.playbook_selector_mode === "specific" && !metadata.playbook && (!metadata.playbook_id || metadata.playbook_id.trim() === "")) {
+    errors.push({
+      field: "playbook_id",
+      message: 'playbook_id is required when playbook_selector_mode is "specific"',
+      code: "REQUIRED_FIELD"
+    });
+  }
+}
+function validateDataset(metadata, query, errors) {
+  const inlineDataset = extractInlineDataset(query);
+  const rawDataset = (metadata.dataset ?? inlineDataset ?? "logs").toLowerCase();
+  if (rawDataset === "signals") {
+    errors.push({
+      field: metadata.dataset ? "dataset" : "query",
+      message: "Detection rules cannot read dataset=signals (signal-on-signal loop). Use dataset=risk to alert across multiple detections.",
+      code: "INVALID_DATASET"
+    });
+    return rawDataset;
+  }
+  if (!VALID_DATASETS.includes(rawDataset)) {
+    errors.push({
+      field: metadata.dataset ? "dataset" : "query",
+      message: `Invalid dataset: "${rawDataset}". Must be one of: ${VALID_DATASETS.join(", ")}`,
+      code: "INVALID_ENUM"
+    });
+  }
+  if (metadata.detection_mode === "real-time" && rawDataset !== "logs") {
+    errors.push({
+      field: "detection_mode",
+      message: `dataset "${rawDataset}" is scheduled-only \u2014 only dataset=logs rules can run in nano/spool Tier-0 real-time mode`,
+      code: "REALTIME_UNSUPPORTED_DATASET"
+    });
+  }
+  return rawDataset;
 }
 function validateSchedule(metadata, errors, warnings) {
   if (metadata.detection_mode === "scheduled") {
     if (!metadata.schedule) {
       warnings.push({
         field: "schedule",
-        message: "No schedule specified for scheduled detection. Will use default (every minute)",
+        message: "No schedule specified for scheduled detection. Will use default (*/5 * * * *)",
         code: "MISSING_OPTIONAL"
       });
     } else {
@@ -37000,6 +37812,30 @@ function validateLookback(metadata, errors) {
       message: `Invalid lookback format: "${metadata.lookback}". Expected format like "15m", "1h", "24h", "7d"`,
       code: "INVALID_FORMAT"
     });
+  }
+}
+function validateCooldownAndRisk(metadata, effectiveDataset, errors, warnings) {
+  if (metadata.alert_cooldown_minutes !== void 0) {
+    if (typeof metadata.alert_cooldown_minutes !== "number" || !Number.isInteger(metadata.alert_cooldown_minutes) || metadata.alert_cooldown_minutes < 0 || metadata.alert_cooldown_minutes > 10080) {
+      errors.push({
+        field: "alert_cooldown_minutes",
+        message: `alert_cooldown_minutes must be an integer between 0 and 10080 (7 days). Got: ${metadata.alert_cooldown_minutes}`,
+        code: "OUT_OF_RANGE"
+      });
+    }
+  }
+  if (metadata.risk_score !== void 0 && metadata.risk_score !== "auto") {
+    if (typeof metadata.risk_score !== "number" || metadata.risk_score < 0 || metadata.risk_score > 100) {
+      errors.push({
+        field: "risk_score",
+        message: `risk_score must be a number between 0 and 100 (or "auto"). Got: ${metadata.risk_score}`,
+        code: "OUT_OF_RANGE"
+      });
+    }
+  }
+  const riskField = metadata.risk_entity_field ?? metadata.risk_entity;
+  if (riskField && riskField !== "auto-detect" && effectiveDataset === "logs") {
+    checkOcsfFieldWarning("risk_entity_field", riskField, warnings);
   }
 }
 function validateMitre(metadata, warnings) {
@@ -37060,13 +37896,13 @@ function validateAiTriageHints(metadata, warnings) {
     }
   }
 }
-var FOLDER_REGEX = /^[a-z0-9][a-z0-9_-]{0,49}$/;
+var FOLDER_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/;
 function validateFolder(metadata, errors) {
   if (metadata.folder === void 0) return;
   if (!FOLDER_REGEX.test(metadata.folder)) {
     errors.push({
       field: "folder",
-      message: `Invalid folder: "${metadata.folder}". Must be lowercase alphanumeric with hyphens/underscores, max 50 chars`,
+      message: `Invalid folder: "${metadata.folder}". Must be alphanumeric with hyphens/underscores, max 50 chars`,
       code: "INVALID_FORMAT"
     });
   }
@@ -37142,7 +37978,34 @@ function validateAutoTuning(metadata, errors) {
     });
   }
 }
-function validateRequires(metadata, warnings) {
+var FIELD_REGEX = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/;
+function checkOcsfFieldWarning(targetField, fieldPath, warnings) {
+  const lookup = lookupOcsfField(fieldPath);
+  if (lookup.known) return;
+  if (lookup.retiredReplacements && lookup.retiredReplacements.length > 0) {
+    warnings.push({
+      field: targetField,
+      message: `Retired bare field "${fieldPath}" is not queryable in OCSF ${OCSF_SCHEMA_VERSION}. Use canonical OCSF path: ${lookup.retiredReplacements.join(", ")}`,
+      code: "RETIRED_OCSF_FIELD"
+    });
+    return;
+  }
+  if (lookup.legacyReplacements && lookup.legacyReplacements.length > 0) {
+    warnings.push({
+      field: targetField,
+      message: `Legacy flat field "${fieldPath}" is deprecated on nano/spool (OCSF ${OCSF_SCHEMA_VERSION}). Prefer canonical OCSF path: ${lookup.legacyReplacements.join(", ")}`,
+      code: "LEGACY_FIELD"
+    });
+    return;
+  }
+  const hint = lookup.suggestions?.length ? ` Did you mean: ${lookup.suggestions.join(", ")}?` : "";
+  warnings.push({
+    field: targetField,
+    message: `Unknown OCSF ${OCSF_SCHEMA_VERSION} field "${fieldPath}".${hint}`,
+    code: "INVALID_OCSF_FIELD"
+  });
+}
+function validateRequires(metadata, effectiveDataset, warnings) {
   const requires = metadata.requires;
   if (!requires) return;
   if (!requires.fields || requires.fields.length === 0) {
@@ -37152,15 +38015,16 @@ function validateRequires(metadata, warnings) {
       code: "EMPTY_ARRAY"
     });
   }
-  const FIELD_REGEX = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/;
   if (requires.fields) {
     for (const field of requires.fields) {
       if (!FIELD_REGEX.test(field)) {
         warnings.push({
           field: "requires.fields",
-          message: `Potentially invalid OCSF field name: "${field}". Expected canonical dotted OCSF paths`,
+          message: `Potentially invalid OCSF field name: "${field}". Expected canonical dotted OCSF ${OCSF_SCHEMA_VERSION} paths`,
           code: "INVALID_FORMAT"
         });
+      } else if (effectiveDataset === "logs") {
+        checkOcsfFieldWarning("requires.fields", field, warnings);
       }
     }
   }
@@ -37176,39 +38040,130 @@ function validateRequires(metadata, warnings) {
     }
   }
 }
-function validateQuery(query, errors, warnings) {
+function findUnclosedQuote(query) {
+  let activeQuote = null;
+  let escaped = false;
+  for (let i = 0; i < query.length; i++) {
+    const ch = query[i];
+    if (activeQuote) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === activeQuote) {
+        activeQuote = null;
+      }
+    } else if (ch === '"' || ch === "'") {
+      activeQuote = ch;
+    } else if (ch === "/") {
+      const regexEnd = scanRegexLiteralEnd(query, i);
+      if (regexEnd !== -1) {
+        i = regexEnd;
+      }
+    }
+  }
+  return activeQuote;
+}
+function hasRecognizedQueryStart(trimmedCleanQuery) {
+  if (trimmedCleanQuery.startsWith("*")) return true;
+  if (/^dataset\s*=/i.test(trimmedCleanQuery)) return true;
+  if (/^(?:metadata\.[a-z][a-z0-9_.]*|class_uid|category_uid|activity_id|severity_id|type_uid|status_id|disposition_id|action_id|source_type)\s*(?:=|!=|<=|>=|<|>|~|!~|\s+(?:IN|CONTAINS|STARTSWITH|ENDSWITH|MATCHES|LIKE)\b)/i.test(
+    trimmedCleanQuery
+  )) {
+    return true;
+  }
+  if (trimmedCleanQuery.startsWith("(")) {
+    const inner = trimmedCleanQuery.slice(1).trim();
+    if (hasRecognizedQueryStart(inner)) return true;
+  }
+  const leadingField = trimmedCleanQuery.match(
+    /^([a-zA-Z_][a-zA-Z0-9_]*\.[a-zA-Z0-9_.]+)\s*(?:=|!=|<=|>=|<|>|~|!~|\s+(?:IN|CONTAINS|STARTSWITH|ENDSWITH|MATCHES|LIKE)\b)/i
+  );
+  if (leadingField && lookupOcsfField(leadingField[1]).known) {
+    return true;
+  }
+  return false;
+}
+function validateQuery(query, metadata, effectiveDataset, errors, warnings) {
   if (!query || query.trim() === "") {
     errors.push({
       field: "query",
       message: "Query body is required",
       code: "REQUIRED_FIELD"
     });
-    return;
+    return void 0;
   }
-  const trimmed = query.trim();
-  if (!/^(?:metadata\.log_source|class_uid|category_uid|activity_id)\s*=/.test(trimmed) && !trimmed.startsWith("*")) {
-    warnings.push({
+  const clean = stripQueryComments(query).trim();
+  if (!clean) {
+    errors.push({
       field: "query",
-      message: "Query should typically start with a canonical OCSF source/class filter or *",
-      code: "QUERY_NO_SOURCE"
+      message: "Query body contains only comments",
+      code: "REQUIRED_FIELD"
     });
+    return void 0;
   }
-  const singleQuotes = (trimmed.match(/'/g) || []).length;
-  const doubleQuotes = (trimmed.match(/"/g) || []).length;
-  if (singleQuotes % 2 !== 0) {
+  const unclosed = findUnclosedQuote(clean);
+  if (unclosed === "'") {
     errors.push({
       field: "query",
       message: "Unclosed single quote in query",
       code: "UNCLOSED_QUOTE"
     });
-  }
-  if (doubleQuotes % 2 !== 0) {
+  } else if (unclosed === '"') {
     errors.push({
       field: "query",
       message: "Unclosed double quote in query",
       code: "UNCLOSED_QUOTE"
     });
   }
+  if (!hasRecognizedQueryStart(clean)) {
+    warnings.push({
+      field: "query",
+      message: `Query should typically start with a canonical OCSF ${OCSF_SCHEMA_VERSION} filter (e.g. class_uid=, category_uid=, activity_id=, severity_id=, metadata.log_source=, or nested OCSF path) or *`,
+      code: "QUERY_NO_SOURCE"
+    });
+  }
+  if (effectiveDataset === "logs") {
+    const { classUids, categoryUids } = extractOcsfNumericFilters(clean);
+    for (const uid of classUids) {
+      if (!isKnownOcsfClassUid(uid)) {
+        warnings.push({
+          field: "query",
+          message: `Unknown OCSF ${OCSF_SCHEMA_VERSION} class_uid=${uid}. Verify against the OCSF ${OCSF_SCHEMA_VERSION} class catalog.`,
+          code: "UNKNOWN_OCSF_CLASS"
+        });
+      }
+    }
+    for (const uid of categoryUids) {
+      if (!isKnownOcsfCategoryUid(uid)) {
+        warnings.push({
+          field: "query",
+          message: `Unknown OCSF ${OCSF_SCHEMA_VERSION} category_uid=${uid}. Expected 0-8.`,
+          code: "UNKNOWN_OCSF_CATEGORY"
+        });
+      }
+    }
+    if (metadata.detection_mode === "real-time" && classUids.length > 0 && classUids.every((uid) => uid === OCSF_DETECTION_FINDING_CLASS_UID)) {
+      warnings.push({
+        field: "detection_mode",
+        message: "OCSF class_uid=2004 (detection_finding) is never re-evaluated by nano/spool Tier-0 real-time rules to prevent feedback loops. Use detection_mode: scheduled or dataset: risk.",
+        code: "TIER0_FINDING_LOOP_GUARD"
+      });
+    }
+    const referencedFields = extractQueryFields(clean);
+    for (const field of referencedFields) {
+      checkOcsfFieldWarning("query", field, warnings);
+    }
+  }
+  const tier = classifyDetectionTier(clean);
+  if (metadata.detection_mode === "real-time" && effectiveDataset === "logs" && tier.tier === "tier1_scheduled") {
+    warnings.push({
+      field: "detection_mode",
+      message: `${tier.reason}. nano/spool will auto-convert this rule from real-time to scheduled mode.`,
+      code: "TIER0_INELIGIBLE"
+    });
+  }
+  return tier;
 }
 function parseLookbackToMinutes(lookback) {
   const match = lookback.match(LOOKBACK_REGEX);
@@ -37359,7 +38314,7 @@ var NanosiemClient = class {
         time_range: options?.timeRange,
         schedule_cron: options?.scheduleCron,
         lookback_minutes: options?.lookbackMinutes,
-        dataset: "logs"
+        dataset: options?.dataset ?? "logs"
       }
     );
   }
@@ -37379,20 +38334,20 @@ var NanosiemClient = class {
         include_sql: options?.includeSQL,
         skip_histogram: true,
         skip_field_stats: true,
-        dataset: "logs"
+        dataset: options?.dataset ?? "logs"
       },
       true
       // Use search URL
     );
   }
-  /** Read the v2 tenant's active field catalog, bypassing intermediary caches. */
+  /** Read the nano/spool tenant's active OCSF field catalog, bypassing intermediary caches. */
   async getSchema() {
     const result = await this.request(
       "GET",
       `/api/schema/fields?_=${Date.now()}`
     );
     if (result.success && result.data?.schema !== "ocsf") {
-      return { success: false, error: { code: "UNSUPPORTED_SCHEMA", message: "An OCSF nano v2 deployment is required" } };
+      return { success: false, error: { code: "UNSUPPORTED_SCHEMA", message: "An OCSF nano/spool deployment is required" } };
     }
     return result;
   }
@@ -37425,7 +38380,7 @@ var NanosiemClient = class {
         success: false,
         error: {
           code: "INVALID_RESPONSE",
-          message: `NanoSIEM returned no rule state before ${action}`
+          message: `nano/spool returned no rule state before ${action}`
         }
       };
     }
@@ -37456,14 +38411,27 @@ var NanosiemClient = class {
       `/api/rules/${id}/trigger`
     );
   }
+  /**
+   * Reset a soft-paused detection rule's circuit breaker (nano/spool)
+   */
+  async resetCircuitBreaker(id) {
+    return this.request(
+      "POST",
+      `/api/detections/${id}/circuit-breaker/reset`
+    );
+  }
   // ==================== Query Tools ====================
   /**
-   * Validate a query using server-side validation
+   * Validate a query using nano/spool server-side validation
    */
-  async validateQuery(query, detectionMode) {
+  async validateQuery(query, detectionMode, options) {
     return this.request("POST", "/api/rules/validate", {
       query,
-      detection_mode: detectionMode
+      detection_mode: detectionMode,
+      ...options?.dataset ? { dataset: options.dataset } : {},
+      ...options?.mitreTactics ? { mitre_tactics: options.mitreTactics } : {},
+      ...options?.mitreTechniques ? { mitre_techniques: options.mitreTechniques } : {},
+      ...options?.ruleId ? { rule_id: options.ruleId } : {}
     });
   }
   /**
@@ -37530,6 +38498,8 @@ function detectionToApiPayload(detection, opts) {
   }
   const mitreTactics = Array.isArray(metadata.mitre_tactics) ? metadata.mitre_tactics : metadata.mitre_tactics ? [metadata.mitre_tactics] : [];
   const mitreTechniques = Array.isArray(metadata.mitre_techniques) ? metadata.mitre_techniques : metadata.mitre_techniques ? [metadata.mitre_techniques] : [];
+  const riskScore = typeof metadata.risk_score === "number" ? metadata.risk_score : void 0;
+  const riskEntityField = metadata.risk_entity_field ?? (metadata.risk_entity && metadata.risk_entity !== "auto-detect" ? metadata.risk_entity : void 0);
   return {
     name: metadata.title,
     source_slug: metadata.source_slug,
@@ -37540,6 +38510,10 @@ function detectionToApiPayload(detection, opts) {
     detection_mode: metadata.detection_mode,
     schedule_cron: metadata.schedule,
     lookback_minutes: lookbackMinutes,
+    dataset: metadata.dataset,
+    alert_cooldown_minutes: metadata.alert_cooldown_minutes,
+    risk_score: riskScore,
+    risk_entity_field: riskEntityField,
     mitre_tactics: mitreTactics,
     mitre_techniques: mitreTechniques,
     tags: metadata.tags ?? [],
@@ -37582,6 +38556,151 @@ function decodePlaybook(metadata) {
     playbook_selector_mode: metadata.playbook_selector_mode,
     playbook_id: metadata.playbook_selector_mode === "specific" ? metadata.playbook_id ?? null : null
   };
+}
+function normalizeTriageHints(hints) {
+  return {
+    ignore_when: hints?.ignore_when ?? [],
+    suspicious_when: hints?.suspicious_when ?? [],
+    context: hints?.context ?? null
+  };
+}
+var DEFAULT_LOOKBACK_MINUTES = 15;
+var DEFAULT_AUTO_TUNING_ENABLED = true;
+var DEFAULT_AUTO_TUNING_MIN_CONFIDENCE = 0.8;
+var DEFAULT_AUTO_TUNING_CRITICAL = false;
+function diffDetectionRule(localPayload, remote) {
+  const changes = [];
+  if (remote.source_path !== void 0 && localPayload.source_path !== void 0 && (remote.source_path ?? "") !== localPayload.source_path) {
+    changes.push(
+      `source_path: ${remote.source_path || "none"} -> ${localPayload.source_path}`
+    );
+  }
+  if (localPayload.query !== remote.query) {
+    changes.push("query changed");
+  }
+  if (localPayload.severity !== remote.severity) {
+    changes.push(`severity: ${remote.severity} -> ${localPayload.severity}`);
+  }
+  if (localPayload.mode !== remote.mode) {
+    changes.push(`mode: ${remote.mode} -> ${localPayload.mode}`);
+  }
+  if (localPayload.detection_mode !== remote.detection_mode) {
+    changes.push(
+      `detection_mode: ${remote.detection_mode} -> ${localPayload.detection_mode}`
+    );
+  }
+  if ((localPayload.description ?? "") !== (remote.description ?? "")) {
+    changes.push("description changed");
+  }
+  if ((localPayload.schedule_cron ?? "") !== (remote.schedule_cron ?? "")) {
+    changes.push(
+      `schedule: ${remote.schedule_cron || "none"} -> ${localPayload.schedule_cron || "none"}`
+    );
+  }
+  const localLookback = localPayload.lookback_minutes ?? DEFAULT_LOOKBACK_MINUTES;
+  const remoteLookback = remote.lookback_minutes ?? DEFAULT_LOOKBACK_MINUTES;
+  if (localLookback !== remoteLookback) {
+    changes.push(
+      `lookback_minutes: ${remote.lookback_minutes ?? "default"} -> ${localPayload.lookback_minutes ?? "default"}`
+    );
+  }
+  if ((localPayload.dataset ?? "logs") !== (remote.dataset ?? "logs")) {
+    changes.push(
+      `dataset: ${remote.dataset ?? "logs"} -> ${localPayload.dataset ?? "logs"}`
+    );
+  }
+  if ((localPayload.alert_cooldown_minutes ?? 0) !== (remote.alert_cooldown_minutes ?? 0)) {
+    changes.push(
+      `alert_cooldown_minutes: ${remote.alert_cooldown_minutes ?? 0} -> ${localPayload.alert_cooldown_minutes ?? 0}`
+    );
+  }
+  const localRiskScore = localPayload.risk_score ?? null;
+  const remoteRiskScore = remote.risk_score ?? null;
+  if (localRiskScore !== remoteRiskScore) {
+    changes.push(
+      `risk_score: ${remoteRiskScore ?? "auto"} -> ${localRiskScore ?? "auto"}`
+    );
+  }
+  const localRiskEntity = localPayload.risk_entity_field || null;
+  const remoteRiskEntity = remote.risk_entity_field || null;
+  if (localRiskEntity !== remoteRiskEntity) {
+    changes.push(
+      `risk_entity_field: ${remoteRiskEntity ?? "auto"} -> ${localRiskEntity ?? "auto"}`
+    );
+  }
+  if (JSON.stringify(localPayload.mitre_tactics ?? []) !== JSON.stringify(remote.mitre_tactics ?? [])) {
+    changes.push("mitre_tactics changed");
+  }
+  if (JSON.stringify(localPayload.mitre_techniques ?? []) !== JSON.stringify(remote.mitre_techniques ?? [])) {
+    changes.push("mitre_techniques changed");
+  }
+  if (JSON.stringify(localPayload.tags ?? []) !== JSON.stringify(remote.tags ?? [])) {
+    changes.push("tags changed");
+  }
+  if (JSON.stringify(normalizeTriageHints(localPayload.ai_triage_hints)) !== JSON.stringify(normalizeTriageHints(remote.ai_triage_hints))) {
+    changes.push("ai_triage_hints changed");
+  }
+  if ((localPayload.alert_mode ?? "grouped") !== (remote.alert_mode ?? "grouped")) {
+    changes.push(
+      `alert_mode: ${remote.alert_mode ?? "grouped"} -> ${localPayload.alert_mode ?? "grouped"}`
+    );
+  }
+  if ((localPayload.reference_url ?? "") !== (remote.reference_url ?? "")) {
+    changes.push("reference_url changed");
+  }
+  if ((localPayload.author ?? "") !== (remote.author ?? "")) {
+    changes.push(
+      `author: ${remote.author || "none"} -> ${localPayload.author || "none"}`
+    );
+  }
+  if (localPayload.realtime_enabled !== void 0 && localPayload.realtime_enabled !== Boolean(remote.realtime_enabled)) {
+    changes.push(
+      `realtime_enabled: ${Boolean(remote.realtime_enabled)} -> ${localPayload.realtime_enabled}`
+    );
+  }
+  if ((localPayload.case_visibility ?? "public") !== (remote.case_visibility ?? "public")) {
+    changes.push(
+      `case_visibility: ${remote.case_visibility ?? "public"} -> ${localPayload.case_visibility ?? "public"}`
+    );
+  }
+  if ((localPayload.folder ?? "") !== (remote.folder ?? "")) {
+    changes.push(
+      `folder: ${remote.folder || "none"} -> ${localPayload.folder || "none"}`
+    );
+  }
+  if (JSON.stringify(localPayload.case_group_ids ?? []) !== JSON.stringify(remote.case_group_ids ?? [])) {
+    changes.push("case_group_ids changed");
+  }
+  const localAutoTuningEnabled = localPayload.auto_tuning_enabled ?? DEFAULT_AUTO_TUNING_ENABLED;
+  const remoteAutoTuningEnabled = remote.auto_tuning_enabled ?? DEFAULT_AUTO_TUNING_ENABLED;
+  if (localAutoTuningEnabled !== remoteAutoTuningEnabled) {
+    changes.push(
+      `auto_tuning_enabled: ${remoteAutoTuningEnabled} -> ${localAutoTuningEnabled}`
+    );
+  }
+  const localAutoTuningMinConfidence = localPayload.auto_tuning_min_confidence ?? DEFAULT_AUTO_TUNING_MIN_CONFIDENCE;
+  const remoteAutoTuningMinConfidence = remote.auto_tuning_min_confidence ?? DEFAULT_AUTO_TUNING_MIN_CONFIDENCE;
+  if (localAutoTuningMinConfidence !== remoteAutoTuningMinConfidence) {
+    changes.push(
+      `auto_tuning_min_confidence: ${remoteAutoTuningMinConfidence} -> ${localAutoTuningMinConfidence}`
+    );
+  }
+  const localAutoTuningCritical = localPayload.auto_tuning_critical ?? DEFAULT_AUTO_TUNING_CRITICAL;
+  const remoteAutoTuningCritical = remote.auto_tuning_critical ?? DEFAULT_AUTO_TUNING_CRITICAL;
+  if (localAutoTuningCritical !== remoteAutoTuningCritical) {
+    changes.push(
+      `auto_tuning_critical: ${remoteAutoTuningCritical} -> ${localAutoTuningCritical}`
+    );
+  }
+  if ((localPayload.playbook_selector_mode ?? "none") !== (remote.playbook_selector_mode ?? "none")) {
+    changes.push(
+      `playbook_selector_mode: ${remote.playbook_selector_mode ?? "none"} -> ${localPayload.playbook_selector_mode ?? "none"}`
+    );
+  }
+  if ((localPayload.playbook_id ?? null) !== (remote.playbook_id ?? null)) {
+    changes.push("playbook_id changed");
+  }
+  return changes;
 }
 
 // src/index.ts
@@ -37805,17 +38924,7 @@ async function syncDetections(client, localDetections, deleteOrphans, dryRun) {
   return result;
 }
 function needsUpdate(local, remote) {
-  if (local.query !== remote.query) return true;
-  if (local.severity !== remote.severity) return true;
-  if (local.mode !== remote.mode) return true;
-  if (local.detection_mode !== remote.detection_mode) return true;
-  if (local.description !== remote.description) return true;
-  if (local.schedule_cron !== remote.schedule_cron) return true;
-  if (JSON.stringify(local.ai_triage_hints) !== JSON.stringify(remote.ai_triage_hints))
-    return true;
-  if (remote.source_path !== void 0 && (remote.source_path ?? "") !== (local.source_path ?? ""))
-    return true;
-  return false;
+  return diffDetectionRule(local, remote).length > 0;
 }
 run();
 /*! Bundled license information:

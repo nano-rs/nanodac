@@ -67,7 +67,11 @@ function formatEvent(event: Record<string, unknown>, index: number, compact: boo
 
   if (compact) {
     // Compact: show key fields on one line each
-    const timestamp = filtered['time'] || filtered['metadata.logged_time'];
+    const timestamp =
+      filtered['time'] ||
+      filtered['event_time_ms'] ||
+      filtered['timestamp'] ||
+      filtered['metadata.logged_time'];
     if (timestamp) {
       lines.push(`  ${chalk.gray('time:')} ${chalk.white(String(timestamp))}`);
     }
@@ -269,6 +273,7 @@ export async function testCommand(
     timeRange: { start: start.toISOString(), end: end.toISOString() },
     scheduleCron: detection.metadata.schedule,
     lookbackMinutes: detection.metadata.lookback ? parseLookbackToMinutes(detection.metadata.lookback) : undefined,
+    dataset: detection.metadata.dataset,
   });
 
   if (!result.success) {

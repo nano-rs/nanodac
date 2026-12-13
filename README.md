@@ -1,6 +1,6 @@
-# nanodac - Detection-as-Code for nano
+# nanodac - Detection-as-Code for nano/spool
 
-nanodac brings GitOps workflows to security detection engineering. Write detection rules as YAML files, validate them in CI/CD, and deploy them to nano with peer review and version control.
+nanodac brings GitOps workflows to security detection engineering for **nano/spool** (`v2.5.0-rc.1+`) and **OCSF 1.10.0** events normalized by **nano/etch**. Write detection rules as YAML files, validate them in CI/CD, and deploy them to nano/spool with peer review and version control.
 
 ## Why Detection-as-Code?
 
@@ -71,7 +71,7 @@ ai_triage_hints:
     - "Activity occurs outside business hours"
   context: "SSH brute force can trigger on legitimate password recovery attempts. Check if user recently requested password reset."
 ---
-metadata.log_source=ssh_logs
+class_uid=3002
   | where status_id=2
   | stats count() as attempts,
           values(user.name) as targeted_users,
@@ -86,11 +86,11 @@ metadata.log_source=ssh_logs
 Create `nanodac.config.yaml` in your repository root:
 
 ```yaml
-# NanoSIEM API endpoint
-apiUrl: https://nanosiem.example.com:3001
+# nano/spool API endpoint
+apiUrl: https://nano.example.com:3000
 
-# Search service endpoint (optional, defaults to apiUrl)
-searchUrl: https://nanosiem.example.com:3002
+# Search service endpoint (optional, defaults to apiUrl; port 3002 in local dev)
+searchUrl: https://nano.example.com:3002
 
 # Directory containing detection files
 detectionsDir: ./detections
@@ -110,7 +110,7 @@ export NANOSIEM_API_KEY=your-api-key-here
 
 ### Required API Key Permissions
 
-Your API key needs the following NanoSIEM permissions depending on which features you use:
+Your API key needs the following nano/spool permissions depending on which features you use:
 
 | Permission | Required for | Commands / Tools |
 |---|---|---|
@@ -151,14 +151,17 @@ nanodac validate detections/malware/*.yaml
 
 # Strict mode (treat warnings as errors)
 nanodac validate --strict
+
+# Online validation (local OCSF 1.10.0 checks + live nano/spool /api/rules/validate)
+nanodac validate --online
 ```
 
 **Validation checks:**
-- YAML frontmatter syntax
-- Required fields (title, severity, query)
-- MITRE ATT&CK format (TA#### / T####)
-- Cron expression validity
-- Lookback period format
+- YAML frontmatter syntax and required fields (`title`, `severity`, `mode`, `detection_mode`, `query`)
+- Canonical **OCSF 1.10.0** field paths (`class_uid`, `category_uid`, `activity_id`, `severity_id`, nested paths like `src_endpoint.ip`, `actor.user.name`, `process.cmd_line`, `http_request.url.hostname`) with warnings on invalid or legacy flat UDM columns
+- **nano/spool** Tier-0 in-flight real-time vs Tier-1 scheduled eligibility
+- MITRE ATT&CK format (`TA####` / `T####[.###]`)
+- Cron expression validity (5- or 6-field) and lookback period format
 
 ### `nanodac test`
 
@@ -402,10 +405,10 @@ severity: high
 mode: staging
 ...
 ---
-metadata.log_source=windows_security
-  | where event_id=4688
+class_uid=1007
+  | where activity_id=1
   | where process.name CONTAINS "psexec"
-  | stats count() by src_endpoint.hostname, dst_endpoint.hostname, user
+  | stats count() by device.hostname, dst_endpoint.hostname, actor.user.name
 ```
 
 ### 3. Test locally
@@ -543,16 +546,13 @@ nanodac test detections/new_rule.yaml --limit 10
 
 MIT
 
-## nano v2 contract
+## nano/spool & OCSF 1.10.0 contract (`v2.5.0-rc.1+`)
 
-nanodac targets nano v2's OCSF-first ClickHouse store and nPL logs dataset.
-Content repositories default to `main`; legacy UDM content on `legacy/clickhouse` is unsupported.
-`get_schema` reads the active field catalog. The v2 response reports the `ocsf` discriminator
-and field universe without claiming one tenant-wide schema version. Use canonical paths such as `src_endpoint.ip`,
-`user.name`, `process.cmd_line`, `time`, and `metadata.log_source` in queries.
+nanodac targets **nano/spool** (`v2.5.0-rc.1+`) with native **OCSF 1.10.0** events normalized by **nano/etch** and queried through nPL (`logs`, `spans`, `metrics`, and `risk` datasets).
+Content repositories default to `main`; legacy UDM/ClickHouse content on `legacy/clickhouse` is unsupported.
+`get_schema` reads the active OCSF field catalog (`/api/schema/fields`). Use canonical OCSF `1.10.0` discriminators (`class_uid=`, `category_uid=`, `activity_id=`, `severity_id=`, `metadata.log_source=`) and nested paths such as `src_endpoint.ip`, `actor.user.name`, `user.name`, `process.cmd_line`, `http_request.url.hostname`, `query.hostname`, and `time` in queries.
 The first search page reports an exact `total_count`; later pages may report a monotonic estimate.
 Advance `offset` by the returned row count and retain the first-page total for display.
-Real-time rules use the tenant's near-real-time scheduler, with no materialized views.
+Real-time rules (`detection_mode: real-time`) run on nano/spool's native **Tier-0 in-flight engine** (`< 50 ms`, zero materialized views, 100% immune to late-arriving logs) for stateless single-event filters and stateless transforms (`| where`, `| eval`, `| risk`, `| rename`, `| table`, `| fields`). Stateful queries (`| stats`, `| timechart`, `| prevalence`, `| join`, etc.) and non-logs datasets (`dataset: risk`, `spans`, `metrics`) run on the **Tier-1 scheduled engine** with 72-hour late-arrival back-checks.
 `generate_hints` starts an asynchronous metadata-based job; use `get_hint_job` for its result.
-Standalone Sigma AI conversion is removed because nano v2 does not expose that endpoint.
-Import curated nPL rules from the OCSF content repository instead.
+Standalone Sigma AI conversion is removed; import curated OCSF nPL rules from the content repository instead.

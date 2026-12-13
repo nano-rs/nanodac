@@ -1,17 +1,22 @@
 /**
  * nanodac validate command
  *
- * Validates detection files against the schema
+ * Validates detection files against OCSF 1.10.0 and nano/spool schema rules
  */
 
 import { readFile } from 'fs/promises';
 import fg from 'fast-glob';
 import chalk from 'chalk';
-import { parseDetectionFile, validateDetection } from '@nano-rs/dac-core';
-import { loadConfig } from '../config.js';
+import {
+  parseDetectionFile,
+  validateDetection,
+  NanosiemClient,
+} from '@nano-rs/dac-core';
+import { loadConfig, getApiKey } from '../config.js';
 
 interface ValidateOptions {
   strict?: boolean;
+  online?: boolean;
 }
 
 export async function validateCommand(
@@ -21,6 +26,26 @@ export async function validateCommand(
   // Load config to get detections directory
   const config = await loadConfig();
   const detectionsDir = config?.detectionsDir || './detections';
+
+  // Optional online server-side validation client
+  let client: NanosiemClient | undefined;
+  if (options.online) {
+    const apiUrl = process.env.NANOSIEM_API_URL || config?.apiUrl;
+    if (!apiUrl) {
+      console.error(
+        chalk.red(
+          '--online requires nanodac.config.yaml apiUrl or NANOSIEM_API_URL'
+        )
+      );
+      process.exit(1);
+    }
+    const apiKey = getApiKey();
+    client = new NanosiemClient({
+      apiUrl,
+      searchUrl: process.env.NANOSIEM_SEARCH_URL || config?.searchUrl,
+      apiKey,
+    });
+  }
 
   // Determine files to validate
   let filePaths: string[];
@@ -37,7 +62,11 @@ export async function validateCommand(
     return;
   }
 
-  console.log(chalk.bold(`\nValidating ${filePaths.length} detection file(s)...\n`));
+  console.log(
+    chalk.bold(
+      `\nValidating ${filePaths.length} detection file(s)${options.online ? ' (local + nano/spool server)' : ''}...\n`
+    )
+  );
 
   let totalErrors = 0;
   let totalWarnings = 0;
@@ -58,19 +87,68 @@ export async function validateCommand(
       continue;
     }
 
-    const validation = validateDetection(parseResult.detection!);
+    const detection = parseResult.detection!;
+    const validation = validateDetection(detection);
+    const fileErrors = [...validation.errors];
+    const fileWarnings = [...validation.warnings];
 
-    if (validation.errors.length > 0 || validation.warnings.length > 0) {
+    if (client && validation.valid) {
+      const tactics = Array.isArray(detection.metadata.mitre_tactics)
+        ? detection.metadata.mitre_tactics
+        : detection.metadata.mitre_tactics
+          ? [detection.metadata.mitre_tactics]
+          : undefined;
+      const techniques = Array.isArray(detection.metadata.mitre_techniques)
+        ? detection.metadata.mitre_techniques
+        : detection.metadata.mitre_techniques
+          ? [detection.metadata.mitre_techniques]
+          : undefined;
+
+      const server = await client.validateQuery(
+        detection.query,
+        detection.metadata.detection_mode,
+        {
+          dataset: detection.metadata.dataset,
+          mitreTactics: tactics,
+          mitreTechniques: techniques,
+        }
+      );
+
+      if (!server.success) {
+        fileErrors.push({
+          field: 'server',
+          message: server.error?.message || 'Server validation request failed',
+          code: server.error?.code || 'SERVER_ERROR',
+        });
+      } else if (server.data) {
+        for (const err of server.data.errors ?? []) {
+          fileErrors.push({
+            field: 'query',
+            message: err,
+            code: 'SERVER_VALIDATION',
+          });
+        }
+        if (server.data.warning) {
+          fileWarnings.push({
+            field: 'query',
+            message: server.data.warning,
+            code: 'SERVER_WARNING',
+          });
+        }
+      }
+    }
+
+    if (fileErrors.length > 0 || fileWarnings.length > 0) {
       console.log(chalk.white(`${filePath}:`));
 
-      for (const error of validation.errors) {
+      for (const error of fileErrors) {
         totalErrors++;
         console.log(
           chalk.red(`  ERROR [${error.code}] ${error.field}: ${error.message}`)
         );
       }
 
-      for (const warning of validation.warnings) {
+      for (const warning of fileWarnings) {
         totalWarnings++;
         console.log(
           chalk.yellow(`  WARN [${warning.code}] ${warning.field}: ${warning.message}`)
@@ -80,7 +158,7 @@ export async function validateCommand(
       console.log('');
     }
 
-    if (validation.valid) {
+    if (fileErrors.length === 0) {
       validCount++;
     }
   }

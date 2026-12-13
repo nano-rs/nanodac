@@ -1,10 +1,24 @@
 /**
- * Detection validation logic
+ * Detection validation logic for nano/spool (OCSF 1.10.0)
  *
- * Validates detection metadata and query against schema requirements
+ * Validates detection metadata, nPL query syntax, canonical OCSF 1.10.0 fields,
+ * and nano/spool Tier-0 real-time vs Tier-1 scheduled execution eligibility.
  */
 
 import type { Detection, DetectionFrontmatter } from '../schema/types.js';
+import {
+  classifyDetectionTier,
+  extractInlineDataset,
+  extractOcsfNumericFilters,
+  extractQueryFields,
+  isKnownOcsfCategoryUid,
+  isKnownOcsfClassUid,
+  lookupOcsfField,
+  OCSF_SCHEMA_VERSION,
+  scanRegexLiteralEnd,
+  stripQueryComments,
+  type TierClassification,
+} from '../schema/ocsf.js';
 
 /** Validation error */
 export interface ValidationError {
@@ -34,6 +48,8 @@ export interface ValidationResult {
   errors: ValidationError[];
   /** Validation warnings (non-fatal issues) */
   warnings: ValidationWarning[];
+  /** nano/spool execution tier inferred from the query */
+  tier?: TierClassification;
 }
 
 // Valid values for enums
@@ -49,6 +65,8 @@ const VALID_DETECTION_MODES = ['real-time', 'scheduled'] as const;
 const VALID_CASE_VISIBILITIES = ['public', 'group', 'private'] as const;
 const VALID_ALERT_MODES = ['grouped', 'per_event'] as const;
 const VALID_AUTO_TUNING_MODES = ['off', 'proposals', 'auto_approve'] as const;
+const VALID_DATASETS = ['logs', 'spans', 'metrics', 'risk'] as const;
+const VALID_PLAYBOOK_MODES = ['none', 'specific', 'adaptive'] as const;
 
 // Regex patterns for validation
 // Cron field pattern: *, number, */n, range (n-m), list (n,m), or combinations
@@ -62,12 +80,13 @@ const CRON_6_FIELD = new RegExp(
 const LOOKBACK_REGEX = /^(\d+)(s|m|h|d)$/;
 const MITRE_TACTIC_REGEX = /^TA\d{4}$/;
 const MITRE_TECHNIQUE_REGEX = /^T\d{4}(\.\d{3})?$/;
+const OCSF_DETECTION_FINDING_CLASS_UID = 2004;
 
 /**
- * Validate a parsed detection
+ * Validate a parsed detection against nano/spool + OCSF 1.10.0 rules.
  *
  * @param detection - Parsed detection to validate
- * @returns Validation result with errors and warnings
+ * @returns Validation result with errors, warnings, and inferred execution tier
  */
 export function validateDetection(detection: Detection): ValidationResult {
   const errors: ValidationError[] = [];
@@ -80,11 +99,17 @@ export function validateDetection(detection: Detection): ValidationResult {
   // Enum values
   validateEnums(metadata, errors, warnings);
 
+  // Dataset validation (frontmatter + inline query selector)
+  const effectiveDataset = validateDataset(metadata, query, errors);
+
   // Schedule validation
   validateSchedule(metadata, errors, warnings);
 
   // Lookback validation
   validateLookback(metadata, errors);
+
+  // Cooldown & risk fields validation
+  validateCooldownAndRisk(metadata, effectiveDataset, errors, warnings);
 
   // MITRE ATT&CK validation
   validateMitre(metadata, warnings);
@@ -101,16 +126,17 @@ export function validateDetection(detection: Detection): ValidationResult {
   // Auto-tuning validation
   validateAutoTuning(metadata, errors);
 
-  // Requires validation
-  validateRequires(metadata, warnings);
+  // Requires validation (OCSF 1.10.0 field check)
+  validateRequires(metadata, effectiveDataset, warnings);
 
-  // Query validation (basic)
-  validateQuery(query, errors, warnings);
+  // Query validation (syntax, OCSF 1.10.0 fields, Tier-0/Tier-1 eligibility)
+  const tier = validateQuery(query, metadata, effectiveDataset, errors, warnings);
 
   return {
     valid: errors.length === 0,
     errors,
     warnings,
+    tier,
   };
 }
 
@@ -211,10 +237,72 @@ function validateEnums(
     warnings.push({
       field: 'alert_mode',
       message:
-        'per_event alert_mode with real-time detection_mode is redundant — real-time rules already process events individually',
+        'per_event alert_mode with real-time detection_mode is redundant — Tier-0 real-time rules already evaluate events individually in-flight',
       code: 'REDUNDANT_CONFIG',
     });
   }
+
+  if (
+    metadata.playbook_selector_mode &&
+    !VALID_PLAYBOOK_MODES.includes(
+      metadata.playbook_selector_mode as (typeof VALID_PLAYBOOK_MODES)[number]
+    )
+  ) {
+    errors.push({
+      field: 'playbook_selector_mode',
+      message: `Invalid playbook_selector_mode: "${metadata.playbook_selector_mode}". Must be one of: ${VALID_PLAYBOOK_MODES.join(', ')}`,
+      code: 'INVALID_ENUM',
+    });
+  }
+
+  if (
+    metadata.playbook_selector_mode === 'specific' &&
+    !metadata.playbook &&
+    (!metadata.playbook_id || metadata.playbook_id.trim() === '')
+  ) {
+    errors.push({
+      field: 'playbook_id',
+      message: 'playbook_id is required when playbook_selector_mode is "specific"',
+      code: 'REQUIRED_FIELD',
+    });
+  }
+}
+
+function validateDataset(
+  metadata: DetectionFrontmatter,
+  query: string,
+  errors: ValidationError[]
+): string {
+  const inlineDataset = extractInlineDataset(query);
+  const rawDataset = (metadata.dataset ?? inlineDataset ?? 'logs').toLowerCase();
+
+  if (rawDataset === 'signals') {
+    errors.push({
+      field: metadata.dataset ? 'dataset' : 'query',
+      message:
+        'Detection rules cannot read dataset=signals (signal-on-signal loop). Use dataset=risk to alert across multiple detections.',
+      code: 'INVALID_DATASET',
+    });
+    return rawDataset;
+  }
+
+  if (!VALID_DATASETS.includes(rawDataset as (typeof VALID_DATASETS)[number])) {
+    errors.push({
+      field: metadata.dataset ? 'dataset' : 'query',
+      message: `Invalid dataset: "${rawDataset}". Must be one of: ${VALID_DATASETS.join(', ')}`,
+      code: 'INVALID_ENUM',
+    });
+  }
+
+  if (metadata.detection_mode === 'real-time' && rawDataset !== 'logs') {
+    errors.push({
+      field: 'detection_mode',
+      message: `dataset "${rawDataset}" is scheduled-only — only dataset=logs rules can run in nano/spool Tier-0 real-time mode`,
+      code: 'REALTIME_UNSUPPORTED_DATASET',
+    });
+  }
+
+  return rawDataset;
 }
 
 function validateSchedule(
@@ -227,7 +315,7 @@ function validateSchedule(
       warnings.push({
         field: 'schedule',
         message:
-          'No schedule specified for scheduled detection. Will use default (every minute)',
+          'No schedule specified for scheduled detection. Will use default (*/5 * * * *)',
         code: 'MISSING_OPTIONAL',
       });
     } else {
@@ -256,6 +344,51 @@ function validateLookback(
       message: `Invalid lookback format: "${metadata.lookback}". Expected format like "15m", "1h", "24h", "7d"`,
       code: 'INVALID_FORMAT',
     });
+  }
+}
+
+function validateCooldownAndRisk(
+  metadata: DetectionFrontmatter,
+  effectiveDataset: string,
+  errors: ValidationError[],
+  warnings: ValidationWarning[]
+): void {
+  if (metadata.alert_cooldown_minutes !== undefined) {
+    if (
+      typeof metadata.alert_cooldown_minutes !== 'number' ||
+      !Number.isInteger(metadata.alert_cooldown_minutes) ||
+      metadata.alert_cooldown_minutes < 0 ||
+      metadata.alert_cooldown_minutes > 10080
+    ) {
+      errors.push({
+        field: 'alert_cooldown_minutes',
+        message: `alert_cooldown_minutes must be an integer between 0 and 10080 (7 days). Got: ${metadata.alert_cooldown_minutes}`,
+        code: 'OUT_OF_RANGE',
+      });
+    }
+  }
+
+  if (metadata.risk_score !== undefined && metadata.risk_score !== 'auto') {
+    if (
+      typeof metadata.risk_score !== 'number' ||
+      metadata.risk_score < 0 ||
+      metadata.risk_score > 100
+    ) {
+      errors.push({
+        field: 'risk_score',
+        message: `risk_score must be a number between 0 and 100 (or "auto"). Got: ${metadata.risk_score}`,
+        code: 'OUT_OF_RANGE',
+      });
+    }
+  }
+
+  const riskField = metadata.risk_entity_field ?? metadata.risk_entity;
+  if (
+    riskField &&
+    riskField !== 'auto-detect' &&
+    effectiveDataset === 'logs'
+  ) {
+    checkOcsfFieldWarning('risk_entity_field', riskField, warnings);
   }
 }
 
@@ -318,7 +451,8 @@ function validateAiTriageHints(
   if (hints.ignore_when && hints.ignore_when.length === 0) {
     warnings.push({
       field: 'ai_triage_hints.ignore_when',
-      message: 'ignore_when array is empty. Consider adding benign conditions or removing the field',
+      message:
+        'ignore_when array is empty. Consider adding benign conditions or removing the field',
       code: 'EMPTY_ARRAY',
     });
   }
@@ -326,7 +460,8 @@ function validateAiTriageHints(
   if (hints.suspicious_when && hints.suspicious_when.length === 0) {
     warnings.push({
       field: 'ai_triage_hints.suspicious_when',
-      message: 'suspicious_when array is empty. Consider adding suspicious conditions or removing the field',
+      message:
+        'suspicious_when array is empty. Consider adding suspicious conditions or removing the field',
       code: 'EMPTY_ARRAY',
     });
   }
@@ -345,7 +480,7 @@ function validateAiTriageHints(
   }
 }
 
-const FOLDER_REGEX = /^[a-z0-9][a-z0-9_-]{0,49}$/;
+const FOLDER_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/;
 
 function validateFolder(
   metadata: DetectionFrontmatter,
@@ -355,7 +490,7 @@ function validateFolder(
   if (!FOLDER_REGEX.test(metadata.folder)) {
     errors.push({
       field: 'folder',
-      message: `Invalid folder: "${metadata.folder}". Must be lowercase alphanumeric with hyphens/underscores, max 50 chars`,
+      message: `Invalid folder: "${metadata.folder}". Must be alphanumeric with hyphens/underscores, max 50 chars`,
       code: 'INVALID_FORMAT',
     });
   }
@@ -461,8 +596,47 @@ function validateAutoTuning(
   }
 }
 
+const FIELD_REGEX = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/;
+
+function checkOcsfFieldWarning(
+  targetField: string,
+  fieldPath: string,
+  warnings: ValidationWarning[]
+): void {
+  const lookup = lookupOcsfField(fieldPath);
+  if (lookup.known) return;
+
+  if (lookup.retiredReplacements && lookup.retiredReplacements.length > 0) {
+    warnings.push({
+      field: targetField,
+      message: `Retired bare field "${fieldPath}" is not queryable in OCSF ${OCSF_SCHEMA_VERSION}. Use canonical OCSF path: ${lookup.retiredReplacements.join(', ')}`,
+      code: 'RETIRED_OCSF_FIELD',
+    });
+    return;
+  }
+
+  if (lookup.legacyReplacements && lookup.legacyReplacements.length > 0) {
+    warnings.push({
+      field: targetField,
+      message: `Legacy flat field "${fieldPath}" is deprecated on nano/spool (OCSF ${OCSF_SCHEMA_VERSION}). Prefer canonical OCSF path: ${lookup.legacyReplacements.join(', ')}`,
+      code: 'LEGACY_FIELD',
+    });
+    return;
+  }
+
+  const hint = lookup.suggestions?.length
+    ? ` Did you mean: ${lookup.suggestions.join(', ')}?`
+    : '';
+  warnings.push({
+    field: targetField,
+    message: `Unknown OCSF ${OCSF_SCHEMA_VERSION} field "${fieldPath}".${hint}`,
+    code: 'INVALID_OCSF_FIELD',
+  });
+}
+
 function validateRequires(
   metadata: DetectionFrontmatter,
+  effectiveDataset: string,
   warnings: ValidationWarning[]
 ): void {
   const requires = metadata.requires;
@@ -477,16 +651,17 @@ function validateRequires(
     });
   }
 
-  // Validate field names are valid OCSF paths (basic check - lowercase with underscores)
-  const FIELD_REGEX = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/;
+  // Validate field names are valid canonical OCSF 1.10.0 paths
   if (requires.fields) {
     for (const field of requires.fields) {
       if (!FIELD_REGEX.test(field)) {
         warnings.push({
           field: 'requires.fields',
-          message: `Potentially invalid OCSF field name: "${field}". Expected canonical dotted OCSF paths`,
+          message: `Potentially invalid OCSF field name: "${field}". Expected canonical dotted OCSF ${OCSF_SCHEMA_VERSION} paths`,
           code: 'INVALID_FORMAT',
         });
+      } else if (effectiveDataset === 'logs') {
+        checkOcsfFieldWarning('requires.fields', field, warnings);
       }
     }
   }
@@ -505,51 +680,182 @@ function validateRequires(
   }
 }
 
+/**
+ * Check quote balance while honoring backslash escapes inside quoted literals
+ * and skipping `/.../` regex literals in lockstep with the query lexer helpers.
+ */
+function findUnclosedQuote(query: string): "'" | '"' | null {
+  let activeQuote: "'" | '"' | null = null;
+  let escaped = false;
+
+  for (let i = 0; i < query.length; i++) {
+    const ch = query[i];
+    if (activeQuote) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === activeQuote) {
+        activeQuote = null;
+      }
+    } else if (ch === '"' || ch === "'") {
+      activeQuote = ch;
+    } else if (ch === '/') {
+      const regexEnd = scanRegexLiteralEnd(query, i);
+      if (regexEnd !== -1) {
+        i = regexEnd;
+      }
+    }
+  }
+
+  return activeQuote;
+}
+
+/**
+ * Check whether the query starts with a recognized OCSF 1.10.0 filter,
+ * dataset selector, nested OCSF field predicate, or wildcard `*`.
+ */
+function hasRecognizedQueryStart(trimmedCleanQuery: string): boolean {
+  if (trimmedCleanQuery.startsWith('*')) return true;
+
+  // Explicit dataset selector (`dataset=logs`, `dataset=risk`, ...)
+  if (/^dataset\s*=/i.test(trimmedCleanQuery)) return true;
+
+  // Canonical OCSF 1.10.0 top-level / envelope discriminators with any comparison or IN
+  if (
+    /^(?:metadata\.[a-z][a-z0-9_.]*|class_uid|category_uid|activity_id|severity_id|type_uid|status_id|disposition_id|action_id|source_type)\s*(?:=|!=|<=|>=|<|>|~|!~|\s+(?:IN|CONTAINS|STARTSWITH|ENDSWITH|MATCHES|LIKE)\b)/i.test(
+      trimmedCleanQuery
+    )
+  ) {
+    return true;
+  }
+
+  // Parenthesized leading boolean expression (e.g. `(class_uid=1007 OR class_uid=4001)`)
+  if (trimmedCleanQuery.startsWith('(')) {
+    const inner = trimmedCleanQuery.slice(1).trim();
+    if (hasRecognizedQueryStart(inner)) return true;
+  }
+
+  // Leading canonical nested OCSF 1.10.0 field predicate (e.g. `src_endpoint.ip=...`, `process.cmd_line CONTAINS ...`)
+  const leadingField = trimmedCleanQuery.match(
+    /^([a-zA-Z_][a-zA-Z0-9_]*\.[a-zA-Z0-9_.]+)\s*(?:=|!=|<=|>=|<|>|~|!~|\s+(?:IN|CONTAINS|STARTSWITH|ENDSWITH|MATCHES|LIKE)\b)/i
+  );
+  if (leadingField && lookupOcsfField(leadingField[1]).known) {
+    return true;
+  }
+
+  return false;
+}
+
 function validateQuery(
   query: string,
+  metadata: DetectionFrontmatter,
+  effectiveDataset: string,
   errors: ValidationError[],
   warnings: ValidationWarning[]
-): void {
+): TierClassification | undefined {
   if (!query || query.trim() === '') {
     errors.push({
       field: 'query',
       message: 'Query body is required',
       code: 'REQUIRED_FIELD',
     });
-    return;
+    return undefined;
   }
 
-  // Basic query validation - check for common issues
-  const trimmed = query.trim();
-
-  // Warn if query doesn't start with a source filter
-  if (!/^(?:metadata\.log_source|class_uid|category_uid|activity_id)\s*=/.test(trimmed) && !trimmed.startsWith('*')) {
-    warnings.push({
+  const clean = stripQueryComments(query).trim();
+  if (!clean) {
+    errors.push({
       field: 'query',
-      message: 'Query should typically start with a canonical OCSF source/class filter or *',
-      code: 'QUERY_NO_SOURCE',
+      message: 'Query body contains only comments',
+      code: 'REQUIRED_FIELD',
     });
+    return undefined;
   }
 
-  // Check for unclosed quotes
-  const singleQuotes = (trimmed.match(/'/g) || []).length;
-  const doubleQuotes = (trimmed.match(/"/g) || []).length;
-
-  if (singleQuotes % 2 !== 0) {
+  // Check for unclosed quotes (honoring escaped quotes)
+  const unclosed = findUnclosedQuote(clean);
+  if (unclosed === "'") {
     errors.push({
       field: 'query',
       message: 'Unclosed single quote in query',
       code: 'UNCLOSED_QUOTE',
     });
-  }
-
-  if (doubleQuotes % 2 !== 0) {
+  } else if (unclosed === '"') {
     errors.push({
       field: 'query',
       message: 'Unclosed double quote in query',
       code: 'UNCLOSED_QUOTE',
     });
   }
+
+  // Warn if query doesn't start with an OCSF 1.10.0 class/category/source/field filter or *
+  if (!hasRecognizedQueryStart(clean)) {
+    warnings.push({
+      field: 'query',
+      message: `Query should typically start with a canonical OCSF ${OCSF_SCHEMA_VERSION} filter (e.g. class_uid=, category_uid=, activity_id=, severity_id=, metadata.log_source=, or nested OCSF path) or *`,
+      code: 'QUERY_NO_SOURCE',
+    });
+  }
+
+  // OCSF 1.10.0 schema validation for logs dataset
+  if (effectiveDataset === 'logs') {
+    const { classUids, categoryUids } = extractOcsfNumericFilters(clean);
+    for (const uid of classUids) {
+      if (!isKnownOcsfClassUid(uid)) {
+        warnings.push({
+          field: 'query',
+          message: `Unknown OCSF ${OCSF_SCHEMA_VERSION} class_uid=${uid}. Verify against the OCSF ${OCSF_SCHEMA_VERSION} class catalog.`,
+          code: 'UNKNOWN_OCSF_CLASS',
+        });
+      }
+    }
+    for (const uid of categoryUids) {
+      if (!isKnownOcsfCategoryUid(uid)) {
+        warnings.push({
+          field: 'query',
+          message: `Unknown OCSF ${OCSF_SCHEMA_VERSION} category_uid=${uid}. Expected 0-8.`,
+          code: 'UNKNOWN_OCSF_CATEGORY',
+        });
+      }
+    }
+
+    // Warn on Tier-0 real-time rule filtering on class_uid=2004 (Detection Finding)
+    if (
+      metadata.detection_mode === 'real-time' &&
+      classUids.length > 0 &&
+      classUids.every((uid) => uid === OCSF_DETECTION_FINDING_CLASS_UID)
+    ) {
+      warnings.push({
+        field: 'detection_mode',
+        message:
+          'OCSF class_uid=2004 (detection_finding) is never re-evaluated by nano/spool Tier-0 real-time rules to prevent feedback loops. Use detection_mode: scheduled or dataset: risk.',
+        code: 'TIER0_FINDING_LOOP_GUARD',
+      });
+    }
+
+    // Validate referenced fields against OCSF 1.10.0
+    const referencedFields = extractQueryFields(clean);
+    for (const field of referencedFields) {
+      checkOcsfFieldWarning('query', field, warnings);
+    }
+  }
+
+  // Classify nano/spool Tier-0 real-time vs Tier-1 scheduled execution
+  const tier = classifyDetectionTier(clean);
+  if (
+    metadata.detection_mode === 'real-time' &&
+    effectiveDataset === 'logs' &&
+    tier.tier === 'tier1_scheduled'
+  ) {
+    warnings.push({
+      field: 'detection_mode',
+      message: `${tier.reason}. nano/spool will auto-convert this rule from real-time to scheduled mode.`,
+      code: 'TIER0_INELIGIBLE',
+    });
+  }
+
+  return tier;
 }
 
 /**

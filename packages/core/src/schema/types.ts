@@ -1,6 +1,6 @@
 /**
- * Detection schema types for NanoSIEM
- * These types match the NanoSIEM API schema defined in nanosiem-web/src/lib/api/types.ts
+ * Detection schema types for nano/spool (OCSF 1.10.0, v2.5.0-rc.1+)
+ * These types match the nano/spool API schema defined in nanosiem-core / nanosiem-api.
  */
 
 /** Severity levels for detection rules */
@@ -11,6 +11,12 @@ export type RuleMode = 'staging' | 'live' | 'alerting' | 'paused';
 
 /** Detection execution mode */
 export type DetectionMode = 'real-time' | 'scheduled';
+
+/** nano/spool 2-tier execution classification */
+export type DetectionTier = 'tier0_realtime' | 'tier1_scheduled';
+
+/** Dataset targeted by a detection rule (`logs` is default OCSF 1.10.0 logs) */
+export type DetectionDataset = 'logs' | 'spans' | 'metrics' | 'risk';
 
 /** Alert mode for how matched events map to alerts */
 export type AlertMode = 'grouped' | 'per_event';
@@ -94,10 +100,20 @@ export interface DetectionFrontmatter {
   mode: RuleMode;
   /** Detection execution mode */
   detection_mode: DetectionMode;
-  /** Cron schedule for scheduled detections (e.g., every minute: "* 1 * * * *") */
+  /** Cron schedule for scheduled detections (e.g., every 5 minutes: "*\/5 * * * *") */
   schedule?: string;
   /** Lookback period (e.g., "15m", "1h", "24h") */
   lookback?: string;
+  /** Dataset this rule queries: "logs" (default OCSF 1.10.0), "spans", "metrics", or "risk" */
+  dataset?: DetectionDataset;
+  /** Per-(rule, entity) alert cooldown in minutes (0-10080; 0/omitted = off) */
+  alert_cooldown_minutes?: number;
+  /** Base risk score (0-100 or "auto") */
+  risk_score?: number | 'auto';
+  /** Canonical OCSF field to extract risk entity from (e.g., "src_endpoint.ip", "device.hostname") */
+  risk_entity_field?: string;
+  /** Alias for risk_entity_field in YAML frontmatter (e.g., "src_endpoint.ip" or "auto-detect") */
+  risk_entity?: string;
   /** MITRE ATT&CK tactics (single or array, e.g., "TA0011" or ["TA0011", "TA0001"]) */
   mitre_tactics?: string | string[];
   /** MITRE ATT&CK techniques (single or array, e.g., "T1071" or ["T1071", "T1059.001"]) */
@@ -162,11 +178,11 @@ export interface Detection {
 }
 
 /**
- * Detection payload ready to send to NanoSIEM API
+ * Detection payload ready to send to nano/spool API
  * Normalized version of Detection for API compatibility
  */
 export interface DetectionApiPayload {
-  /** Ingestion source binding accepted by nano v2 authoring. */
+  /** Ingestion source binding accepted by nano/spool authoring. */
   source_slug?: string;
   /** Detection name (from title) */
   name: string;
@@ -184,6 +200,14 @@ export interface DetectionApiPayload {
   schedule_cron?: string;
   /** Lookback period in minutes */
   lookback_minutes?: number;
+  /** Dataset queried by this rule ("logs", "spans", "metrics", "risk") */
+  dataset?: DetectionDataset | null;
+  /** Per-(rule, entity) alert cooldown in minutes (0-10080) */
+  alert_cooldown_minutes?: number | null;
+  /** Base risk score (0-100) */
+  risk_score?: number | null;
+  /** Canonical OCSF field to extract risk entity from */
+  risk_entity_field?: string | null;
   /** MITRE ATT&CK tactics (normalized to array) */
   mitre_tactics: string[];
   /** MITRE ATT&CK techniques (normalized to array) */
@@ -236,16 +260,18 @@ export interface DetectionApiPayload {
 }
 
 /**
- * Detection rule returned from NanoSIEM API
+ * Detection rule returned from nano/spool API
  * Includes server-generated fields like id, created_at, etc.
  */
 export interface DetectionRule extends DetectionApiPayload {
-  /** Unique rule ID (API TypeID) */
+  /** Unique rule ID (API TypeID, e.g. rule_...) */
   id: string;
-  execution_mode?: 'scheduled' | 'near_real_time';
+  /** Rule kind discriminator ("standard" or "retro_hunt") */
+  kind?: string;
+  execution_mode?: 'scheduled' | 'near_real_time' | DetectionTier;
   near_real_time_interval_seconds?: number;
   /** AI-generated narrative explaining the detection */
-  narrative?: string;
+  narrative?: string | null;
   /** Whether this rule was AI-generated */
   ai_generated?: boolean;
   /** Whether this rule is archived */
@@ -255,13 +281,21 @@ export interface DetectionRule extends DetectionApiPayload {
   /** Timestamp when rule was last updated */
   updated_at: string;
   /** Timestamp when rule last ran */
-  last_run_at?: string;
+  last_run_at?: string | null;
   /** Timestamp when rule last matched */
-  last_match_at?: string;
+  last_match_at?: string | null;
   /** Total match count */
   match_count: number;
   /** Match count during live/bake-in mode */
   live_match_count?: number;
+  /** Consecutive failed executions since last success */
+  consecutive_failures?: number;
+  /** Timestamp when current failure streak began */
+  failing_since?: string | null;
+  /** Most recent execution error */
+  last_error?: string | null;
+  /** Timestamp of most recent execution error */
+  last_error_at?: string | null;
 }
 
 /**
@@ -317,33 +351,48 @@ export interface SearchResult {
   total_count: number;
   /** Query execution time in milliseconds */
   execution_time_ms: number;
-  /** Field metadata returned with the v2 result set. */
+  /** Field metadata returned with the result set. */
   fields: Array<Record<string, unknown>>;
+  /** Display hint returned by nano/spool search ("events", "table", etc.) */
+  display_type?: string;
+  /** Queue wait time in milliseconds */
+  queue_wait_ms?: number;
+  /** Server wall-clock duration in milliseconds */
+  server_wall_ms?: number;
   warnings?: Array<Record<string, unknown>>;
   /** Generated SQL (if requested) */
   generated_sql?: string;
 }
 
 /**
- * Response from server-side query validation
+ * Response from server-side query validation (POST /api/rules/validate)
  */
 export interface ValidateDetectionResponse {
   /** Whether the query is valid */
   valid: boolean;
-  /** The effective detection mode after auto-correction */
+  /** The effective detection mode after auto-correction ("real-time" | "scheduled") */
   effective_mode: string;
-  execution_mode: 'scheduled' | 'near_real_time';
+  /** Execution mode/tier (optional; omitted on nano/spool when conveyed via mode_reason) */
+  execution_mode?: 'scheduled' | 'near_real_time' | DetectionTier;
   near_real_time_interval_seconds?: number;
-  /** Whether a materialized view will be created */
+  /** Whether a legacy ClickHouse materialized view will be created (always false on nano/spool) */
   creates_materialized_view: boolean;
-  /** Explanation of mode selection */
+  /** Explanation of mode selection (e.g. Tier-0 in-flight real-time vs Tier-1 scheduled) */
   mode_reason: string;
-  /** Warning about auto-correction */
+  /** Whether the query shape qualifies for real-time Tier-0 evaluation */
+  realtime_eligible?: boolean;
+  /** Explanation for realtime_eligible */
+  realtime_eligible_reason?: string;
+  /** Whether prevalence pushdown is safe (always true on nano/spool native Gear-1 prevalence) */
+  prevalence_pushdown_safe?: boolean;
+  /** Explanation when prevalence_pushdown_safe is false */
+  prevalence_pushdown_reason?: string;
+  /** Warning about auto-correction or unmapped legacy fields */
   warning?: string;
-  /** Validation errors */
-  errors: string[];
-  /** Fields referenced in the query */
-  referenced_fields: string[];
+  /** Validation errors (may be omitted when empty) */
+  errors?: string[];
+  /** Fields referenced in the query (may be omitted when empty) */
+  referenced_fields?: string[];
 }
 
 /**
@@ -424,16 +473,26 @@ export interface GroupedTestBucket {
 /** Canonical tenant field catalog from /api/schema/fields. */
 export interface SchemaFieldsResponse {
   schema: string;
+  version?: string;
   fields: Array<{ name: string; type: string; category: string; entity_type?: string; prewhere: boolean; search: boolean }>;
 }
 
-/** Manual execution is queued for the tenant detection runtime. */
+/** Manual execution response from POST /api/rules/{id}/trigger. */
 export interface TriggerDetectionResponse {
   triggered: boolean;
   rule_id: string;
-  execution: 'queued';
-  execution_mode: 'scheduled' | 'near_real_time';
+  execution?: 'queued' | 'immediate';
+  execution_mode?: 'scheduled' | 'near_real_time' | DetectionTier;
   near_real_time_interval_seconds?: number;
-  scheduled_for: string;
+  scheduled_for?: string;
   window_start: string;
+  window_end?: string;
+}
+
+/** Response from POST /api/detections/{id}/circuit-breaker/reset. */
+export interface CircuitBreakerResetResponse {
+  rule_id: string;
+  cleared_in_process: boolean;
+  previous_state: 'soft_paused' | 'half_open_probe' | 'closed' | 'none' | string;
+  postgres_reset: boolean;
 }

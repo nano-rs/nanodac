@@ -1,6 +1,6 @@
 # NanoDac GitHub Action
 
-Validate and deploy NanoSIEM detection rules via GitHub Actions.
+Validate and deploy OCSF 1.10.0 detection rules to **nano/spool** (`v2.5.0-rc.1+`) via GitHub Actions.
 
 ## Features
 
@@ -43,9 +43,9 @@ jobs:
 
 | Input | Description | Required | Default |
 |-------|-------------|----------|---------|
-| `nanosiem-url` | NanoSIEM API URL | Yes | - |
-| `api-key` | NanoSIEM API key | Yes | - |
-| `search-url` | Search service URL | No | - |
+| `nanosiem-url` | nano/spool API URL | Yes | - |
+| `api-key` | nano/spool API key | Yes | - |
+| `search-url` | nano/spool Search service URL | No | - |
 | `detections-dir` | Directory containing detection files | No | `detections` |
 | `action` | Action: `validate`, `deploy`, or `both` | No | `both` |
 | `strict` | Treat warnings as errors | No | `false` |
@@ -66,9 +66,9 @@ jobs:
 
 Add these secrets to your repository:
 
-- `NANOSIEM_URL` - Your NanoSIEM API URL (e.g., `https://nanosiem.example.com:3000`)
+- `NANOSIEM_URL` - Your nano/spool API URL (e.g., `https://nano.example.com:3000`)
 - `NANOSIEM_API_KEY` - API key with detection permissions
-- `NANOSIEM_SEARCH_URL` - (Optional) Search service URL
+- `NANOSIEM_SEARCH_URL` - (Optional) nano/spool Search service URL
 
 ## PR Comments
 

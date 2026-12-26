@@ -99,7 +99,7 @@ issueCmd
 // Rule repository subcommands
 const repoCmd = program
   .command('repo')
-  .description('Manage external rule repositories (e.g., SigmaHQ)');
+  .description('Manage first-party rule repositories in nano');
 
 repoCmd
   .command('list')

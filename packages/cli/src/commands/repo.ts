@@ -1,7 +1,7 @@
 /**
  * nanodac repo command
  *
- * Manage external rule repositories (Sigma rule sources)
+ * Manage first-party rule repositories in nano (NAN-4955: third-party repos are refused)
  */
 
 import chalk from 'chalk';

@@ -120,7 +120,7 @@ Your API key needs the following nano/spool permissions depending on which featu
 | `detections:promote` | Promote, demote, pause, resume, trigger | `promote_detection`, `demote_detection`, `trigger_detection` |
 | `detections:delete` | Delete rules | `sync --delete-orphans` |
 | `detections:export` | Export all rules | `exportRules` client method |
-| `rule_repositories:view` | Browse external rule repos | `list_repositories`, `browse_repository` |
+| `rule_repositories:view` | Browse nano's first-party rule repositories | `list_repositories`, `browse_repository` |
 | `rule_repositories:import` | Import rules from repos | `import_rule` |
 
 **Minimum for CLI usage:** `detections:view` + `detections:create` + `detections:edit`
@@ -352,9 +352,9 @@ Add to `.kiro/settings/mcp.json`:
 | `write_detection_file` | Write detection YAML to disk |
 | `commit_and_push` | Commit and push detection changes |
 | `create_pull_request` | Create PR with issue linking |
-| `list_repositories` | List external rule repositories (e.g., SigmaHQ) |
-| `browse_repository` | Browse rules in an external repository |
-| `import_rule` | Import a rule from an external repository |
+| `list_repositories` | List the rule repositories nano provides (first-party only; third-party repositories are refused) |
+| `browse_repository` | Browse rules in a rule repository |
+| `import_rule` | Import a rule from a rule repository |
 | `get_coverage` | Detection coverage analysis |
 
 ### AI Prompts
